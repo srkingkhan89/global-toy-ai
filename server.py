@@ -19,12 +19,47 @@ app.add_middleware(
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "")
 
+# Google Shopping country codes for all 24 locations
 COUNTRY_MAP = {
-    "Canada": "ca",
-    "USA": "us",
-    "UK": "uk",
-    "India": "in",
-    "Germany": "de"
+    "UNITED STATES": "us",
+    "CANADA": "ca",
+    "BRAZIL": "br",
+    "UNITED KINGDOM": "uk",
+    "GREENLAND": "gl",
+    "SCOTLAND": "uk",
+    "QATAR": "qa",
+    "UNITED ARAB EMIRATES": "ae",
+    "KINGDOM OF SAUDI ARABIA": "sa",
+    "OMAN": "om",
+    "YEMEN": "ye",
+    "KUWAIT": "kw",
+    "ITALY": "it",
+    "DAMMAM": "sa",
+    "INDIA": "in",
+    "PAKISTAN": "pk",
+    "BANGLADESH": "bd",
+    "NEPAL": "np",
+    "PHILIPPINES": "ph",
+    "INDONESIA": "id",
+    "SINGAPORE": "sg",
+    "AUSTRALIA": "au",
+    "MALDIVES": "mv",
+    "SRI LANKA": "lk"
+}
+
+AGE_KEYWORDS = {
+    "0-3 Years": "toddler baby 0-3 years",
+    "4-7 Years": "kids 4-7 years",
+    "8-12 Years": "kids 8-12 years",
+    "13-17 Years": "teen 13+ years",
+    "18+ Years": "adult collector 18+ scale model"
+}
+
+METAL_KEYWORDS = {
+    "Die-Cast Metal (3+ Yrs)": "die-cast metal",
+    "Stainless Steel (8+ Yrs)": "stainless steel metal construction",
+    "Collector Alloy (18+ Yrs)": "diecast alloy collector metal",
+    "BPA-Free Plastic (0+ Yrs)": "BPA free plastic"
 }
 
 class CheckoutRequest(BaseModel):
@@ -38,18 +73,32 @@ def serve_homepage():
     return FileResponse("index.html")
 
 @app.get("/api/search-toys")
-def search_toys(query: str = "car", country: str = "Canada", province: str = "", postal_code: str = ""):
-    gl_code = COUNTRY_MAP.get(country, "ca")
+def search_toys(
+    query: str = "car",
+    country: str = "CANADA",
+    province: str = "",
+    city: str = "",
+    postal_code: str = "",
+    age: str = "All",
+    metal: str = "All"
+):
+    gl_code = COUNTRY_MAP.get(country.upper(), "us")
     clean_postal = postal_code.strip().upper()
-    clean_prov = province.strip().upper()
+    clean_prov = province.strip()
+    clean_city = city.strip()
 
     if not SERPAPI_KEY:
         return {"error": "SERPAPI_KEY is missing in Render Environment Variables."}
 
     try:
-        location_parts = [p for p in [clean_prov, clean_postal] if p]
+        age_term = AGE_KEYWORDS.get(age, "")
+        metal_term = METAL_KEYWORDS.get(metal, "")
+
+        location_parts = [p for p in [clean_city, clean_prov, clean_postal] if p and p != "All"]
         location_str = " ".join(location_parts)
-        search_q = f"{query} toy {location_str}".strip()
+
+        search_q = f"{query} {age_term} {metal_term} toy {location_str}".strip()
+        search_q = " ".join(search_q.split())
 
         serp_endpoint = "https://serpapi.com" + "/search.json"
         shopping_params = {
@@ -68,13 +117,13 @@ def search_toys(query: str = "car", country: str = "Canada", province: str = "",
 
         shopping_results = data.get("shopping_results", [])
         formatted_offers = []
-        area_label = f"{clean_prov} ({clean_postal})" if (clean_prov and clean_postal) else (clean_postal or clean_prov or country)
+
+        display_loc = ", ".join([p for p in [clean_city, clean_prov, clean_postal, country] if p and p != "All"])
 
         for item in shopping_results[:16]:
             title = item.get("title", "Toy")
             seller = item.get("source", "Online Store")
 
-            # Extract full external seller link safely
             raw_link = item.get("link") or item.get("product_link") or ""
             if raw_link.startswith("/"):
                 raw_link = "https://google.com" + raw_link
@@ -82,7 +131,6 @@ def search_toys(query: str = "car", country: str = "Canada", province: str = "",
                 safe_q = urllib.parse.quote_plus(f"{title} {seller}")
                 raw_link = "https://google.com" + "/search?tbm=shop&q=" + safe_q
 
-            # Attach affiliate tag
             affiliate_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
 
             formatted_offers.append({
@@ -90,37 +138,37 @@ def search_toys(query: str = "car", country: str = "Canada", province: str = "",
                 "seller": seller,
                 "price": item.get("price", "$0.00"),
                 "extracted_price": item.get("extracted_price", 25.0),
-                "delivery": item.get("delivery", f"Ships to {area_label}"),
-                "city_badge": f"Deliverable to {area_label}",
+                "delivery": item.get("delivery", f"Ships to {display_loc}"),
+                "city_badge": f"Deliverable to {display_loc}",
                 "image_url": item.get("thumbnail", ""),
                 "buy_link": affiliate_link,
                 "seller_type": "Online Retailer",
-                "age_category": "8-12 Years (AI Verified)",
-                "metal_years": "Die-Cast / Alloy Specs"
+                "age_category": age if age != "All" else "All Ages (0 to 18+)",
+                "metal_years": metal if metal != "All" else "Standard / Mixed Build"
             })
 
-        insta_handle = (clean_prov or clean_postal.replace(" ", "") or country).lower()
+        insta_base = (clean_city or clean_prov or country).replace(" ", "").lower()
         clean_tag = "".join(ch for ch in query if ch.isalnum()).lower()
         insta_url = "https://instagram.com" + "/explore/tags/" + f"{clean_tag}toys/"
 
         instagram_sellers = [
             {
-                "title": f"{query.title()} - Live Video Demo & Express Local Delivery",
-                "seller": f"@{insta_handle}_toyreels",
+                "title": f"{query.title()} ({age if age != 'All' else 'All Ages'}) - Live Video Demo",
+                "seller": f"@{insta_base}_toyreels",
                 "price": "$45.00",
                 "extracted_price": 45.00,
-                "delivery": f"1-2 Days Express Courier to {area_label}",
-                "city_badge": f"Instagram Video Seller ({area_label})",
+                "delivery": f"1-2 Days Express Courier to {display_loc}",
+                "city_badge": f"Instagram Video Seller ({display_loc})",
                 "image_url": formatted_offers[0]["image_url"] if formatted_offers else "",
                 "buy_link": insta_url,
                 "seller_type": "Instagram Video Seller",
-                "age_category": "All Ages / Collector",
-                "metal_years": "Verified Metal & Safe Build"
+                "age_category": age if age != "All" else "All Ages (0 to 18+)",
+                "metal_years": metal if metal != "All" else "Verified Metal & Safe Build"
             }
         ]
 
         return {
-            "area_label": area_label,
+            "area_label": display_loc,
             "retail_offers": formatted_offers,
             "instagram_offers": instagram_sellers
         }
