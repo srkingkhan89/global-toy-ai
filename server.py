@@ -41,13 +41,11 @@ def serve_homepage():
 def search_toys(query: str, country: str = "Canada", postal_code: str = ""):
     gl_code = COUNTRY_MAP.get(country, "ca")
     clean_postal = postal_code.strip().upper()
-    location_query = f"{clean_postal}, {country}" if clean_postal else country
-
+   
     shopping_params = {
         "engine": "google_shopping",
-        "q": f"{query} toy",
+        "q": f"{query} toy {clean_postal}".strip(),
         "gl": gl_code,
-        "location": location_query,
         "hl": "en",
         "api_key": SERPAPI_KEY
     }
