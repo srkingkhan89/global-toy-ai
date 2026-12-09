@@ -293,7 +293,6 @@ const worldData = {
     "Southern Province": { "Galle": "80000", "Matara": "81000" }
   }
 };
-
 let totalCommission = 0;
 
 function initCountries() {
@@ -364,3 +363,98 @@ async function fetchLiveToys() {
   area.innerHTML = "";
 
   try {
+    const url = "/api/search-toys?query=" + encodeURIComponent(query) +
+      "&country=" + encodeURIComponent(country) +
+      "&province=" + encodeURIComponent(province) +
+      "&city=" + encodeURIComponent(city) +
+      "&postal_code=" + encodeURIComponent(postal) +
+      "&age=" + encodeURIComponent(age) +
+      "&metal=" + encodeURIComponent(metal);
+
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (data.error) {
+      status.textContent = data.error;
+      status.style.color = "#dc2626";
+      return;
+    }
+
+    status.style.color = "#4e342e";
+    const allOffers = [].concat(data.instagram_offers || [], data.retail_offers || []);
+    status.textContent = "Showing " + allOffers.length + " verified online sellers deliverable to " + (data.area_label || locText);
+
+    allOffers.forEach(function(item) {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const isInsta = item.seller_type === "Instagram Video Seller";
+      const badgeClass = isInsta ? "badge b-insta" : "badge b-city";
+      const displayAge = (age === "All") ? (item.age_category || "All Ages") : age;
+      const displayMetal = (metal === "All") ? (item.metal_years || "Standard Build") : metal;
+
+      const img = document.createElement("img");
+      img.className = "toy-img";
+      img.src = item.image_url || "";
+      img.alt = "Toy Photo";
+      card.appendChild(img);
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const titleDiv = document.createElement("div");
+      titleDiv.className = "toy-title";
+      titleDiv.textContent = item.title;
+      body.appendChild(titleDiv);
+
+      const priceDiv = document.createElement("div");
+      priceDiv.className = "price-line";
+      priceDiv.innerHTML = "<span class='price-tag'>" + item.price + "</span><span class='seller-name'>" + item.seller + "</span>";
+      body.appendChild(priceDiv);
+
+      const badgesDiv = document.createElement("div");
+      badgesDiv.className = "badges";
+      badgesDiv.innerHTML =
+        "<span class='" + badgeClass + "'>" + item.city_badge + "</span>" +
+        "<span class='badge b-spec'>Age: " + displayAge + "</span>" +
+        "<span class='badge b-spec'>" + displayMetal + "</span>";
+      body.appendChild(badgesDiv);
+
+      const footer = document.createElement("div");
+      footer.className = "card-footer";
+
+      const deliv = document.createElement("span");
+      deliv.className = "delivery-txt";
+      deliv.textContent = item.delivery;
+      footer.appendChild(deliv);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = isInsta ? "btn-buy btn-insta" : "btn-buy";
+      btn.textContent = isInsta ? "Watch Video & Buy" : "Buy on Seller Site";
+      btn.onclick = function() {
+        buyItem(item.seller, item.buy_link, item.extracted_price || 30);
+      };
+      footer.appendChild(btn);
+
+      body.appendChild(footer);
+      card.appendChild(body);
+      area.appendChild(card);
+    });
+  } catch (err) {
+    status.textContent = "Connection error: " + err.message;
+    status.style.color = "#dc2626";
+  }
+}
+
+function buyItem(seller, link, price) {
+  const commission = price * 0.10;
+  window.open(link, "_blank");
+  totalCommission += commission;
+  document.getElementById("walletAmt").textContent = totalCommission.toFixed(2);
+}
+
+window.onload = initCountries;
+</script>
+</body>
+</html>
