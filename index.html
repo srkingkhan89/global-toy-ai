@@ -6,43 +6,72 @@
 <title>Global AI Toy Finder | Worldwide Price & Local Stock</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #f3f6fb; color: #1f2937; line-height: 1.5; }
-  .hero { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%); color: #fff; padding: 36px 20px 65px 20px; text-align: center; }
-  .hero h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
-  .hero p { font-size: 15px; opacity: 0.92; max-width: 720px; margin: 0 auto 18px auto; }
-  .wallet-pill { display: inline-flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.16); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 50px; font-size: 14px; }
-  .wallet-pill strong { font-size: 18px; color: #fde047; }
-  .main-wrap { max-width: 1140px; margin: -42px auto 40px auto; padding: 0 18px; }
-  .search-panel { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); border: 1px solid #e2e8f0; margin-bottom: 24px; }
-  .panel-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #2563eb; margin-bottom: 10px; }
+  body {
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    background-color: #f3e5d8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%238d6e63' fill-opacity='0.11'%3E%3Crect x='18' y='20' width='26' height='26' rx='5'/%3E%3Ctext x='31' y='38' font-family='Arial' font-size='14' font-weight='bold' fill='%23f3e5d8' text-anchor='middle'%3EA%3C/text%3E%3Ccircle cx='115' cy='34' r='13'/%3E%3Ccircle cx='103' cy='22' r='5'/%3E%3Ccircle cx='127' cy='22' r='5'/%3E%3Cpolygon points='35,105 52,132 18,132'/%3E%3Crect x='100' y='105' width='34' height='16' rx='6'/%3E%3Ccircle cx='108' cy='124' r='5'/%3E%3Ccircle cx='126' cy='124' r='5'/%3E%3Cpath d='M75 68 L83 68 L83 60 L91 60 L91 68 L99 68 L99 76 L91 76 L91 84 L83 84 L83 76 L75 76 Z'/%3E%3C/g%3E%3C/svg%3E");
+    color: #3e2723;
+    line-height: 1.5;
+  }
+  .hero {
+    background: linear-gradient(135deg, #4e342e 0%, #6d4c41 55%, #8d6e63 100%);
+    color: #fff;
+    padding: 36px 20px 68px 20px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(62, 39, 35, 0.25);
+  }
+  .hero h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 8px; }
+  .hero p { font-size: 15px; opacity: 0.94; max-width: 740px; margin: 0 auto 18px auto; }
+  .wallet-pill {
+    display: inline-flex; align-items: center; gap: 14px;
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.32);
+    padding: 10px 22px; border-radius: 50px; font-size: 14px;
+  }
+  .wallet-pill strong { font-size: 18px; color: #ffe082; }
+  .main-wrap { max-width: 1150px; margin: -44px auto 45px auto; padding: 0 18px; }
+  .search-panel {
+    background: #fffdf9; border-radius: 16px; padding: 26px;
+    box-shadow: 0 10px 30px rgba(62, 39, 35, 0.12);
+    border: 1px solid #d7ccc8; margin-bottom: 24px;
+  }
+  .panel-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #6d4c41; margin-bottom: 10px; }
   .grid-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
-  .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 5px; }
-  .field input, .field select { width: 100%; padding: 11px 13px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 14px; color: #0f172a; background: #f8fafc; transition: all 0.2s; }
-  .field input:focus, .field select:focus { outline: none; border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: #5d4037; margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; padding: 11px 13px; border: 1.5px solid #bcaaa4;
+    border-radius: 9px; font-size: 14px; color: #3e2723; background: #faf5f0;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: #6d4c41; background: #fff; box-shadow: 0 0 0 3px rgba(109, 76, 65, 0.15); }
   .search-action-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .search-box-big { flex: 1; min-width: 240px; }
-  .btn-search { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; padding: 13px 28px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); transition: transform 0.15s; }
-  .btn-search:hover { transform: translateY(-1px); }
-  .status-bar { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 16px; padding-left: 4px; }
+  .search-box-big { flex: 1; min-width: 250px; }
+  .btn-search {
+    background: linear-gradient(135deg, #6d4c41, #4e342e); color: #fff; border: none;
+    padding: 13px 28px; border-radius: 9px; font-size: 15px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(78, 52, 46, 0.3);
+  }
+  .btn-search:hover { background: linear-gradient(135deg, #5d4037, #3e2723); }
+  .status-bar { font-size: 14px; font-weight: 700; color: #4e342e; margin-bottom: 16px; padding-left: 4px; }
   .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
   @media (max-width: 540px) { .cards-grid { grid-template-columns: 1fr; } }
-  .card { background: #fff; border-radius: 14px; padding: 18px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(0,0,0,0.03); display: flex; gap: 16px; align-items: center; transition: box-shadow 0.2s; }
-  .card:hover { box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08); }
-  .toy-img { width: 105px; height: 105px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; padding: 6px; flex-shrink: 0; }
+  .card {
+    background: #fffdf9; border-radius: 14px; padding: 18px; border: 1px solid #d7ccc8;
+    box-shadow: 0 3px 12px rgba(62, 39, 35, 0.06); display: flex; gap: 16px; align-items: center;
+  }
+  .toy-img { width: 105px; height: 105px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e0d6cf; padding: 6px; flex-shrink: 0; }
   .card-body { flex: 1; min-width: 0; }
-  .toy-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .toy-title { font-size: 15px; font-weight: 700; color: #3e2723; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .price-line { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .price-tag { font-size: 18px; font-weight: 800; color: #16a34a; }
-  .seller-name { font-size: 13px; font-weight: 600; color: #334155; background: #f1f5f9; padding: 2px 8px; border-radius: 5px; }
+  .price-tag { font-size: 18px; font-weight: 800; color: #2e7d32; }
+  .seller-name { font-size: 13px; font-weight: 600; color: #4e342e; background: #efebe9; padding: 2px 8px; border-radius: 5px; }
   .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
   .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-  .b-city { background: #dcfce7; color: #166534; }
-  .b-insta { background: #fce7f3; color: #be185d; }
-  .b-spec { background: #e0e7ff; color: #3730a3; }
-  .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #f1f5f9; padding-top: 10px; }
-  .delivery-txt { font-size: 12px; color: #64748b; }
-  .btn-buy { background: #f59e0b; color: #fff; border: none; padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  .btn-buy:hover { background: #d97706; }
+  .b-city { background: #dcedc8; color: #33691e; }
+  .b-insta { background: #fce4ec; color: #ad1457; }
+  .b-spec { background: #ede7f6; color: #4527a0; }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #efebe9; padding-top: 10px; }
+  .delivery-txt { font-size: 12px; color: #6d4c41; }
+  .btn-buy { background: #e65100; color: #fff; border: none; padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-buy:hover { background: #bf360c; }
   .btn-insta { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
 </style>
 </head>
@@ -50,7 +79,7 @@
 
 <div class="hero">
   <h1>Global AI Toy Finder</h1>
-  <p>Compare live online prices across 24 countries, provinces, cities, and postal codes + Instagram video sellers.</p>
+  <p>Compare live online prices across 24 countries, provinces, cities & full postal codes + Instagram video sellers.</p>
   <div class="wallet-pill">
     <span>Owner 10% Commission Wallet:</span>
     <strong>$<span id="walletAmt">0.00</span> USD</strong>
@@ -71,21 +100,21 @@
       </div>
       <div class="field">
         <label>City</label>
-        <select id="citySel"></select>
+        <select id="citySel" onchange="updatePostalSample()"></select>
       </div>
       <div class="field">
         <label>Full Postal / ZIP Code</label>
-        <input type="text" id="postalInput" placeholder="e.g., N2M 1A1, 10001, 31411">
+        <input type="text" id="postalInput" placeholder="Enter full postal code">
       </div>
     </div>
 
-    <div class="panel-section-title">2. Toy Specifications & Search</div>
+    <div class="panel-section-title">2. Toy Age, Category / Material & Search</div>
     <div class="grid-row">
       <div class="field">
         <label>Age Category (Up to 18+)</label>
         <select id="ageSel">
           <option value="All">All Ages (0 to 18+)</option>
-          <option value="0-3 Years">0 - 3 Years (Toddlers)</option>
+          <option value="0-3 Years">0 - 3 Years (Baby & Toddler)</option>
           <option value="4-7 Years">4 - 7 Years (Kids)</option>
           <option value="8-12 Years">8 - 12 Years (Tweens)</option>
           <option value="13-17 Years">13 - 17 Years (Teens)</option>
@@ -93,9 +122,12 @@
         </select>
       </div>
       <div class="field">
-        <label>Metal / Material Years</label>
+        <label>Toy Category & Material Years</label>
         <select id="metalSel">
-          <option value="All">All Materials</option>
+          <option value="All">All Toy Categories & Materials</option>
+          <option value="Educational Toys">Educational Toys (STEM & Learning)</option>
+          <option value="Baby Toys">Baby Toys (0+ Yrs Safe Sensory)</option>
+          <option value="Mind Testing Toys">Mind Testing Toys (Puzzles & IQ)</option>
           <option value="Die-Cast Metal (3+ Yrs)">Die-Cast Metal (3+ Yrs)</option>
           <option value="Stainless Steel (8+ Yrs)">Stainless Steel (8+ Yrs)</option>
           <option value="Collector Alloy (18+ Yrs)">Collector Alloy (18+ Yrs)</option>
@@ -104,7 +136,7 @@
       </div>
       <div class="field search-box-big">
         <label>Toy Name or Brand</label>
-        <input type="text" id="queryInput" placeholder="Search LEGO, RC Car, Hot Wheels, Drone...">
+        <input type="text" id="queryInput" placeholder="Search LEGO, Puzzle, Baby Toy, RC Car...">
       </div>
     </div>
 
@@ -113,152 +145,152 @@
     </div>
   </div>
 
-  <div class="status-bar" id="statusMsg">Select your country, province, city, and postal code above to compare live prices.</div>
+  <div class="status-bar" id="statusMsg">Select your country, province, city, and full postal code above to compare live prices.</div>
   <div class="cards-grid" id="resultsArea"></div>
 </div>
 <script>
 const worldData = {
   "UNITED STATES": {
-    "California": ["Los Angeles", "San Francisco", "San Diego", "San Jose"],
-    "New York": ["New York City", "Buffalo", "Rochester", "Albany"],
-    "Texas": ["Houston", "Dallas", "Austin", "San Antonio"],
-    "Florida": ["Miami", "Orlando", "Tampa", "Jacksonville"],
-    "Illinois": ["Chicago", "Aurora", "Naperville"]
+    "California": { "Los Angeles": "90001", "San Francisco": "94102", "San Diego": "92101", "San Jose": "95112" },
+    "New York": { "New York City": "10001", "Buffalo": "14201", "Rochester": "14604", "Albany": "12207" },
+    "Texas": { "Houston": "77001", "Dallas": "75201", "Austin": "73301", "San Antonio": "78205" },
+    "Florida": { "Miami": "33101", "Orlando": "32801", "Tampa": "33602", "Jacksonville": "32202" },
+    "Illinois": { "Chicago": "60601", "Aurora": "60505", "Naperville": "60540" }
   },
   "CANADA": {
-    "Ontario": ["Toronto", "Kitchener", "Waterloo", "Ottawa", "Mississauga", "London", "Hamilton"],
-    "British Columbia": ["Vancouver", "Surrey", "Victoria", "Burnaby"],
-    "Alberta": ["Calgary", "Edmonton", "Red Deer"],
-    "Quebec": ["Montreal", "Quebec City", "Laval"],
-    "Manitoba": ["Winnipeg", "Brandon"]
+    "Ontario": { "Toronto": "M5V 2T6", "Kitchener": "N2M 1A1", "Waterloo": "N2L 3G1", "Ottawa": "K1A 0A6", "Mississauga": "L5B 3C2", "London": "N6A 3N7", "Hamilton": "L8P 1A1" },
+    "British Columbia": { "Vancouver": "V6B 1A1", "Surrey": "V3T 1W1", "Victoria": "V8W 1P6", "Burnaby": "V5H 2A9" },
+    "Alberta": { "Calgary": "T2P 1J9", "Edmonton": "T5J 2R7", "Red Deer": "T4N 1A1" },
+    "Quebec": { "Montreal": "H3B 1A7", "Quebec City": "G1R 4P5", "Laval": "H7T 2Z6" },
+    "Manitoba": { "Winnipeg": "R3C 0V8", "Brandon": "R7A 0P4" }
   },
   "BRAZIL": {
-    "Sao Paulo": ["Sao Paulo", "Campinas", "Santos"],
-    "Rio de Janeiro": ["Rio de Janeiro", "Niteroi"],
-    "Minas Gerais": ["Belo Horizonte", "Uberlandia"],
-    "Parana": ["Curitiba", "Londrina"]
+    "Sao Paulo": { "Sao Paulo": "01000-000", "Campinas": "13010-000", "Santos": "11010-000" },
+    "Rio de Janeiro": { "Rio de Janeiro": "20010-000", "Niteroi": "24020-000" },
+    "Minas Gerais": { "Belo Horizonte": "30110-000", "Uberlandia": "38400-000" },
+    "Parana": { "Curitiba": "80010-000", "Londrina": "86010-000" }
   },
   "UNITED KINGDOM": {
-    "England": ["London", "Manchester", "Birmingham", "Liverpool", "Leeds"],
-    "Scotland": ["Edinburgh", "Glasgow", "Aberdeen", "Dundee"],
-    "Wales": ["Cardiff", "Swansea"],
-    "Northern Ireland": ["Belfast", "Derry"]
+    "England": { "London": "SW1A 1AA", "Manchester": "M1 1AE", "Birmingham": "B1 1BB", "Liverpool": "L1 8JQ", "Leeds": "LS1 1UR" },
+    "Scotland": { "Edinburgh": "EH1 1YZ", "Glasgow": "G1 1XQ", "Aberdeen": "AB10 1XG", "Dundee": "DD1 1DB" },
+    "Wales": { "Cardiff": "CF10 1EP", "Swansea": "SA1 1NW" },
+    "Northern Ireland": { "Belfast": "BT1 5GS", "Derry": "BT48 6DQ" }
   },
   "GREENLAND": {
-    "Sermersooq": ["Nuuk", "Tasiilaq"],
-    "Avannaata": ["Ilulissat", "Qaanaaq"],
-    "Qeqqata": ["Sisimiut", "Maniitsoq"]
+    "Sermersooq": { "Nuuk": "3900", "Tasiilaq": "3913" },
+    "Avannaata": { "Ilulissat": "3952", "Qaanaaq": "3971" },
+    "Qeqqata": { "Sisimiut": "3911", "Maniitsoq": "3912" }
   },
   "SCOTLAND": {
-    "Lothian": ["Edinburgh", "Livingston"],
-    "Strathclyde": ["Glasgow", "Paisley"],
-    "Grampian": ["Aberdeen", "Inverness"],
-    "Tayside": ["Dundee", "Perth"]
+    "Lothian": { "Edinburgh": "EH1 1YZ", "Livingston": "EH54 6HR" },
+    "Strathclyde": { "Glasgow": "G1 1XQ", "Paisley": "PA1 1WB" },
+    "Grampian": { "Aberdeen": "AB10 1XG", "Inverness": "IV1 1HT" },
+    "Tayside": { "Dundee": "DD1 1DB", "Perth": "PH1 5PL" }
   },
   "QATAR": {
-    "Doha": ["Doha", "West Bay", "The Pearl"],
-    "Al Rayyan": ["Al Rayyan", "Education City"],
-    "Al Wakrah": ["Al Wakrah", "Mesaieed"],
-    "Al Khor": ["Al Khor"]
+    "Doha": { "Doha": "00000", "West Bay": "00000", "The Pearl": "00000" },
+    "Al Rayyan": { "Al Rayyan": "00000", "Education City": "00000" },
+    "Al Wakrah": { "Al Wakrah": "00000", "Mesaieed": "00000" },
+    "Al Khor": { "Al Khor": "00000" }
   },
   "UNITED ARAB EMIRATES": {
-    "Dubai": ["Dubai", "Deira", "Jumeirah", "Dubai Marina"],
-    "Abu Dhabi": ["Abu Dhabi", "Al Ain"],
-    "Sharjah": ["Sharjah", "Khor Fakkan"],
-    "Ajman": ["Ajman"],
-    "Ras Al Khaimah": ["Ras Al Khaimah"]
+    "Dubai": { "Dubai": "00000", "Deira": "00000", "Jumeirah": "00000", "Dubai Marina": "00000" },
+    "Abu Dhabi": { "Abu Dhabi": "00000", "Al Ain": "00000" },
+    "Sharjah": { "Sharjah": "00000", "Khor Fakkan": "00000" },
+    "Ajman": { "Ajman": "00000" },
+    "Ras Al Khaimah": { "Ras Al Khaimah": "00000" }
   },
   "KINGDOM OF SAUDI ARABIA": {
-    "Eastern Province": ["Dammam", "Al Khobar", "Dhahran", "Jubail", "Al Ahsa"],
-    "Riyadh Province": ["Riyadh", "Al Kharj"],
-    "Makkah Province": ["Jeddah", "Makkah", "Taif"],
-    "Madinah Province": ["Madinah", "Yanbu"]
+    "Eastern Province": { "Dammam": "31411", "Al Khobar": "31952", "Dhahran": "31261", "Jubail": "31951", "Al Ahsa": "31982" },
+    "Riyadh Province": { "Riyadh": "11564", "Al Kharj": "16278" },
+    "Makkah Province": { "Jeddah": "21442", "Makkah": "24231", "Taif": "26511" },
+    "Madinah Province": { "Madinah": "42311", "Yanbu": "46421" }
   },
   "OMAN": {
-    "Muscat": ["Muscat", "Seeb", "Bawshar", "Mutrah"],
-    "Dhofar": ["Salalah"],
-    "Al Batinah North": ["Sohar"],
-    "Ad Dakhiliyah": ["Nizwa"]
+    "Muscat": { "Muscat": "100", "Seeb": "111", "Bawshar": "130", "Mutrah": "114" },
+    "Dhofar": { "Salalah": "211" },
+    "Al Batinah North": { "Sohar": "311" },
+    "Ad Dakhiliyah": { "Nizwa": "611" }
   },
   "YEMEN": {
-    "Sanaa": ["Sanaa"],
-    "Aden": ["Aden"],
-    "Taiz": ["Taiz"],
-    "Hodeidah": ["Hodeidah"]
+    "Sanaa": { "Sanaa": "00000" },
+    "Aden": { "Aden": "00000" },
+    "Taiz": { "Taiz": "00000" },
+    "Hodeidah": { "Hodeidah": "00000" }
   },
   "KUWAIT": {
-    "Al Asimah": ["Kuwait City", "Salmiya"],
-    "Hawalli": ["Hawalli", "Jabriya"],
-    "Al Ahmadi": ["Al Ahmadi", "Fahaheel"],
-    "Al Farwaniyah": ["Al Farwaniyah"]
+    "Al Asimah": { "Kuwait City": "13001", "Salmiya": "22001" },
+    "Hawalli": { "Hawalli": "32001", "Jabriya": "46301" },
+    "Al Ahmadi": { "Al Ahmadi": "61001", "Fahaheel": "64001" },
+    "Al Farwaniyah": { "Al Farwaniyah": "81001" }
   },
   "ITALY": {
-    "Lombardy": ["Milan", "Brescia", "Bergamo"],
-    "Lazio": ["Rome", "Latina"],
-    "Veneto": ["Venice", "Verona", "Padua"],
-    "Tuscany": ["Florence", "Pisa"],
-    "Campania": ["Naples", "Salerno"]
+    "Lombardy": { "Milan": "20121", "Brescia": "25121", "Bergamo": "24121" },
+    "Lazio": { "Rome": "00184", "Latina": "04100" },
+    "Veneto": { "Venice": "30121", "Verona": "37121", "Padua": "35121" },
+    "Tuscany": { "Florence": "50122", "Pisa": "56126" },
+    "Campania": { "Naples": "80132", "Salerno": "84121" }
   },
   "DAMMAM": {
-    "Eastern Province (KSA)": ["Dammam", "Al Khobar", "Dhahran", "Qatif"]
+    "Eastern Province (KSA)": { "Dammam": "31411", "Al Khobar": "31952", "Dhahran": "31261", "Qatif": "31911" }
   },
   "INDIA": {
-    "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik"],
-    "Delhi NCR": ["New Delhi", "Noida", "Gurugram"],
-    "Karnataka": ["Bengaluru", "Mysuru", "Mangaluru"],
-    "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai"],
-    "Gujarat": ["Ahmedabad", "Surat", "Vadodara"],
-    "Telangana": ["Hyderabad", "Warangal"],
-    "West Bengal": ["Kolkata", "Howrah"],
-    "Kerala": ["Kochi", "Thiruvananthapuram", "Kozhikode"]
+    "Maharashtra": { "Mumbai": "400001", "Pune": "411001", "Nagpur": "440001", "Nashik": "422001" },
+    "Delhi NCR": { "New Delhi": "110001", "Noida": "201301", "Gurugram": "122001" },
+    "Karnataka": { "Bengaluru": "560001", "Mysuru": "570001", "Mangaluru": "575001" },
+    "Tamil Nadu": { "Chennai": "600001", "Coimbatore": "641001", "Madurai": "625001" },
+    "Gujarat": { "Ahmedabad": "380001", "Surat": "395001", "Vadodara": "390001" },
+    "Telangana": { "Hyderabad": "500001", "Warangal": "506002" },
+    "West Bengal": { "Kolkata": "700001", "Howrah": "711101" },
+    "Kerala": { "Kochi": "682001", "Thiruvananthapuram": "695001", "Kozhikode": "673001" }
   },
   "PAKISTAN": {
-    "Punjab": ["Lahore", "Rawalpindi", "Faisalabad", "Multan"],
-    "Sindh": ["Karachi", "Hyderabad", "Sukkur"],
-    "Islamabad Capital Territory": ["Islamabad"],
-    "Khyber Pakhtunkhwa": ["Peshawar", "Abbottabad"]
+    "Punjab": { "Lahore": "54000", "Rawalpindi": "46000", "Faisalabad": "38000", "Multan": "60000" },
+    "Sindh": { "Karachi": "74200", "Hyderabad": "71000", "Sukkur": "65200" },
+    "Islamabad Capital Territory": { "Islamabad": "44000" },
+    "Khyber Pakhtunkhwa": { "Peshawar": "25000", "Abbottabad": "22010" }
   },
   "BANGLADESH": {
-    "Dhaka Division": ["Dhaka", "Gazipur", "Narayanganj"],
-    "Chattogram Division": ["Chattogram", "Cox's Bazar"],
-    "Sylhet Division": ["Sylhet"],
-    "Khulna Division": ["Khulna"]
+    "Dhaka Division": { "Dhaka": "1000", "Gazipur": "1700", "Narayanganj": "1400" },
+    "Chattogram Division": { "Chattogram": "4000", "Cox's Bazar": "4700" },
+    "Sylhet Division": { "Sylhet": "3100" },
+    "Khulna Division": { "Khulna": "9000" }
   },
   "NEPAL": {
-    "Bagmati Province": ["Kathmandu", "Lalitpur", "Bhaktapur"],
-    "Gandaki Province": ["Pokhara"],
-    "Koshi Province": ["Biratnagar", "Dharan"]
+    "Bagmati Province": { "Kathmandu": "44600", "Lalitpur": "44700", "Bhaktapur": "44800" },
+    "Gandaki Province": { "Pokhara": "33700" },
+    "Koshi Province": { "Biratnagar": "56613", "Dharan": "56700" }
   },
   "PHILIPPINES": {
-    "Metro Manila": ["Manila", "Quezon City", "Makati", "Taguig"],
-    "Central Visayas": ["Cebu City", "Lapu-Lapu"],
-    "Davao Region": ["Davao City"]
+    "Metro Manila": { "Manila": "1000", "Quezon City": "1100", "Makati": "1200", "Taguig": "1630" },
+    "Central Visayas": { "Cebu City": "6000", "Lapu-Lapu": "6015" },
+    "Davao Region": { "Davao City": "8000" }
   },
   "INDONESIA": {
-    "Jakarta": ["Central Jakarta", "South Jakarta", "West Jakarta"],
-    "West Java": ["Bandung", "Bekasi", "Bogor"],
-    "East Java": ["Surabaya", "Malang"],
-    "Bali": ["Denpasar", "Kuta"]
+    "Jakarta": { "Central Jakarta": "10110", "South Jakarta": "12110", "West Jakarta": "11110" },
+    "West Java": { "Bandung": "40111", "Bekasi": "17111", "Bogor": "16111" },
+    "East Java": { "Surabaya": "60111", "Malang": "65111" },
+    "Bali": { "Denpasar": "80111", "Kuta": "80361" }
   },
   "SINGAPORE": {
-    "Central Region": ["Singapore City", "Orchard", "Marina Bay"],
-    "East Region": ["Tampines", "Bedok"],
-    "West Region": ["Jurong East", "Woodlands"]
+    "Central Region": { "Singapore City": "018956", "Orchard": "238801", "Marina Bay": "018960" },
+    "East Region": { "Tampines": "529510", "Bedok": "460001" },
+    "West Region": { "Jurong East": "609601", "Woodlands": "730888" }
   },
   "AUSTRALIA": {
-    "New South Wales": ["Sydney", "Newcastle", "Wollongong"],
-    "Victoria": ["Melbourne", "Geelong"],
-    "Queensland": ["Brisbane", "Gold Coast", "Cairns"],
-    "Western Australia": ["Perth"]
+    "New South Wales": { "Sydney": "2000", "Newcastle": "2300", "Wollongong": "2500" },
+    "Victoria": { "Melbourne": "3000", "Geelong": "3220" },
+    "Queensland": { "Brisbane": "4000", "Gold Coast": "4217", "Cairns": "4870" },
+    "Western Australia": { "Perth": "6000" }
   },
   "MALDIVES": {
-    "Male Atoll": ["Male", "Hulhumale"],
-    "Addu Atoll": ["Addu City"]
+    "Male Atoll": { "Male": "20002", "Hulhumale": "23000" },
+    "Addu Atoll": { "Addu City": "19020" }
   },
   "SRI LANKA": {
-    "Western Province": ["Colombo", "Negombo", "Dehiwala"],
-    "Central Province": ["Kandy", "Nuwara Eliya"],
-    "Southern Province": ["Galle", "Matara"]
+    "Western Province": { "Colombo": "00100", "Negombo": "11500", "Dehiwala": "10350" },
+    "Central Province": { "Kandy": "20000", "Nuwara Eliya": "22200" },
+    "Southern Province": { "Galle": "80000", "Matara": "81000" }
   }
 };
 
@@ -298,13 +330,22 @@ function updateCities() {
   const citySel = document.getElementById("citySel");
   citySel.innerHTML = "";
 
-  const cities = (worldData[country] && worldData[country][prov]) || [];
-  cities.forEach(function(city) {
+  const cityObj = (worldData[country] && worldData[country][prov]) || {};
+  Object.keys(cityObj).forEach(function(city) {
     const opt = document.createElement("option");
     opt.value = city;
     opt.textContent = city;
     citySel.appendChild(opt);
   });
+  updatePostalSample();
+}
+
+function updatePostalSample() {
+  const country = document.getElementById("countrySel").value;
+  const prov = document.getElementById("provinceSel").value;
+  const city = document.getElementById("citySel").value;
+  const sampleZip = (worldData[country] && worldData[country][prov] && worldData[country][prov][city]) || "";
+  document.getElementById("postalInput").value = sampleZip;
 }
 
 async function fetchLiveToys() {
@@ -312,7 +353,7 @@ async function fetchLiveToys() {
   const province = document.getElementById("provinceSel").value;
   const city = document.getElementById("citySel").value;
   const postal = document.getElementById("postalInput").value.trim();
-  const query = document.getElementById("queryInput").value.trim() || "LEGO Car";
+  const query = document.getElementById("queryInput").value.trim() || "Educational Toy";
   const age = document.getElementById("ageSel").value;
   const metal = document.getElementById("metalSel").value;
 
@@ -323,73 +364,3 @@ async function fetchLiveToys() {
   area.innerHTML = "";
 
   try {
-    const url = "/api/search-toys?query=" + encodeURIComponent(query) +
-      "&country=" + encodeURIComponent(country) +
-      "&province=" + encodeURIComponent(province) +
-      "&city=" + encodeURIComponent(city) +
-      "&postal_code=" + encodeURIComponent(postal) +
-      "&age=" + encodeURIComponent(age) +
-      "&metal=" + encodeURIComponent(metal);
-
-    const res = await fetch(url);
-    const data = await res.json();
-
-    if (data.error) {
-      status.textContent = data.error;
-      status.style.color = "#dc2626";
-      return;
-    }
-
-    status.style.color = "#475569";
-    const allOffers = [].concat(data.instagram_offers || [], data.retail_offers || []);
-    status.textContent = "Showing " + allOffers.length + " verified online sellers deliverable to " + (data.area_label || locText);
-
-    allOffers.forEach(function(item) {
-      const card = document.createElement("div");
-      card.className = "card";
-
-      const isInsta = item.seller_type === "Instagram Video Seller";
-      const badgeClass = isInsta ? "badge b-insta" : "badge b-city";
-      const displayAge = (age === "All") ? (item.age_category || "All Ages") : age;
-      const displayMetal = (metal === "All") ? (item.metal_years || "Standard Build") : metal;
-
-      const img = document.createElement("img");
-      img.className = "toy-img";
-      img.src = item.image_url || "";
-      img.alt = "Toy Photo";
-      card.appendChild(img);
-
-      const body = document.createElement("div");
-      body.className = "card-body";
-
-      body.innerHTML =
-        "<div class='toy-title'>" + item.title + "</div>" +
-        "<div class='price-line'><span class='price-tag'>" + item.price + "</span><span class='seller-name'>" + item.seller + "</span></div>" +
-        "<div class='badges'>" +
-          "<span class='" + badgeClass + "'>" + item.city_badge + "</span>" +
-          "<span class='badge b-spec'>Age: " + displayAge + "</span>" +
-          "<span class='badge b-spec'>" + displayMetal + "</span>" +
-        "</div>";
-
-      const footer = document.createElement("div");
-      footer.className = "card-footer";
-
-      const deliv = document.createElement("span");
-      deliv.className = "delivery-txt";
-      deliv.textContent = item.delivery;
-      footer.appendChild(deliv);
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = isInsta ? "btn-buy btn-insta" : "btn-buy";
-      btn.textContent = isInsta ? "Watch Video & Buy" : "Buy on Seller Site";
-      btn.onclick = function() {
-        buyItem(item.seller, item.buy_link, item.extracted_price || 30);
-      };
-      footer.appendChild(btn);
-
-      body.appendChild(footer);
-      card.appendChild(body);
-      area.appendChild(card);
-    });
-  } catch (err) {
