@@ -14,23 +14,48 @@
     color: #3e2723;
     line-height: 1.5;
   }
+  .navbar {
+    background: #3e2723; color: #fff; padding: 12px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+  .brand-logo { font-size: 18px; font-weight: 800; color: #ffe082; cursor: pointer; }
+  .nav-actions { display: flex; gap: 12px; align-items: center; }
+  .btn-seller-reg {
+    background: #f59e0b; color: #fff; border: none; padding: 8px 16px;
+    border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-seller-reg:hover { background: #d97706; }
+  .menu-wrap { position: relative; display: inline-block; }
+  .btn-menu {
+    background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+    padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .dropdown-content {
+    display: none; position: absolute; right: 0; top: 40px; background: #fffdf9;
+    min-width: 220px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); border-radius: 10px;
+    border: 1px solid #d7ccc8; overflow: hidden; z-index: 200;
+  }
+  .dropdown-content a {
+    color: #3e2723; padding: 12px 16px; text-decoration: none; display: block;
+    font-size: 14px; font-weight: 600; border-bottom: 1px solid #efebe9; cursor: pointer;
+  }
+  .dropdown-content a:hover { background: #f5ebe0; }
+  .show-menu { display: block; }
   .hero {
     background: linear-gradient(135deg, #4e342e 0%, #6d4c41 55%, #8d6e63 100%);
-    color: #fff;
-    padding: 36px 20px 68px 20px;
-    text-align: center;
-    box-shadow: 0 4px 15px rgba(62, 39, 35, 0.25);
+    color: #fff; padding: 32px 20px 64px 20px; text-align: center;
   }
-  .hero h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 8px; }
-  .hero p { font-size: 15px; opacity: 0.94; max-width: 740px; margin: 0 auto 18px auto; }
+  .hero h1 { font-size: 30px; font-weight: 800; margin-bottom: 6px; }
+  .hero p { font-size: 14px; opacity: 0.94; max-width: 740px; margin: 0 auto 14px auto; }
   .wallet-pill {
-    display: inline-flex; align-items: center; gap: 14px;
+    display: inline-flex; align-items: center; gap: 12px;
     background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.32);
-    padding: 10px 22px; border-radius: 50px; font-size: 14px;
+    padding: 8px 20px; border-radius: 50px; font-size: 13px;
   }
-  .wallet-pill strong { font-size: 18px; color: #ffe082; }
-  .main-wrap { max-width: 1150px; margin: -44px auto 45px auto; padding: 0 18px; }
-  .search-panel {
+  .wallet-pill strong { font-size: 17px; color: #ffe082; }
+  .main-wrap { max-width: 1150px; margin: -40px auto 45px auto; padding: 0 18px; }
+  .panel-card {
     background: #fffdf9; border-radius: 16px; padding: 26px;
     box-shadow: 0 10px 30px rgba(62, 39, 35, 0.14);
     border: 1px solid #d7ccc8; margin-bottom: 24px;
@@ -42,19 +67,19 @@
     width: 100%; padding: 11px 13px; border: 1.5px solid #bcaaa4;
     border-radius: 9px; font-size: 14px; color: #3e2723; background: #faf5f0;
   }
-  .field input:focus, .field select:focus { outline: none; border-color: #6d4c41; background: #fff; box-shadow: 0 0 0 3px rgba(109, 76, 65, 0.15); }
-  .search-action-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .search-box-big { flex: 1; min-width: 250px; }
+  .field input:focus, .field select:focus { outline: none; border-color: #6d4c41; background: #fff; }
   .btn-search {
     background: linear-gradient(135deg, #6d4c41, #4e342e); color: #fff; border: none;
-    padding: 13px 28px; border-radius: 9px; font-size: 15px; font-weight: 700;
-    cursor: pointer; box-shadow: 0 4px 12px rgba(78, 52, 46, 0.3);
+    padding: 13px 28px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer;
   }
-  .btn-search:hover { background: linear-gradient(135deg, #5d4037, #3e2723); }
-  .status-bar { font-size: 14px; font-weight: 700; color: #4e342e; margin-bottom: 18px; padding-left: 4px; }
+  .btn-back {
+    background: #efebe9; color: #3e2723; border: 1px solid #bcaaa4;
+    padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 16px;
+  }
+  .status-bar { font-size: 14px; font-weight: 700; color: #4e342e; margin-bottom: 16px; }
   .section-banner {
     background: #fffdf9; border-left: 6px solid #2e7d32; padding: 14px 18px;
-    border-radius: 10px; margin: 22px 0 14px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border-radius: 10px; margin: 18px 0 14px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   }
   .section-banner.intl { border-left-color: #1565c0; }
@@ -81,100 +106,223 @@
   .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #efebe9; padding-top: 10px; }
   .delivery-txt { font-size: 12px; color: #6d4c41; }
   .btn-buy { background: #e65100; color: #fff; border: none; padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  .btn-buy:hover { background: #bf360c; }
   .btn-insta { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
   .btn-intl { background: #1565c0; }
-  .btn-intl:hover { background: #0d47a1; }
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+  .legal-text h2 { color: #4e342e; margin-bottom: 12px; }
+  .legal-text h3 { color: #6d4c41; margin: 16px 0 6px 0; font-size: 16px; }
+  .legal-text p { margin-bottom: 10px; font-size: 14px; color: #4e342e; }
+  .agree-box {
+    background: #fff3e0; border: 1.5px solid #ffb74d; padding: 14px;
+    border-radius: 9px; margin: 14px 0; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .agree-box input { width: auto; margin-top: 4px; transform: scale(1.2); }
 </style>
 </head>
 <body>
+<div class="navbar">
+  <div class="brand-logo" onclick="showPage('homePage')">Global AI Toy Finder</div>
+  <div class="nav-actions">
+    <button type="button" class="btn-seller-reg" onclick="showPage('sellerPage')">+ Register as Seller</button>
+    <div class="menu-wrap">
+      <button type="button" class="btn-menu" onclick="toggleMenu()">Menu &#9662;</button>
+      <div class="dropdown-content" id="menuDropdown">
+        <a onclick="showPage('homePage')">Home / Search Toys</a>
+        <a onclick="showPage('sellerPage')">Seller Registration (5% Fee)</a>
+        <a onclick="showPage('aboutPage')">About the Website</a>
+        <a onclick="showPage('privacyPage')">Privacy Policy</a>
+        <a onclick="showPage('termsPage')">Terms &amp; Conditions</a>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="hero">
   <h1>Global AI Toy Finder</h1>
-  <p>Segregated Local & International Price Comparison across 24 countries, provinces, cities & full postal codes.</p>
+  <p>Segregated Local &amp; International Price Comparison across 24 countries, provinces, cities &amp; full postal codes.</p>
   <div class="wallet-pill">
-    <span>Owner 10% Commission Wallet:</span>
+    <span>Owner 5% Commission Wallet:</span>
     <strong>$<span id="walletAmt">0.00</span> USD</strong>
   </div>
 </div>
 
 <div class="main-wrap">
-  <div class="search-panel">
-    <div class="panel-section-title">1. Select Country, Province / State, City & Full Postal Code</div>
-    <div class="grid-row">
-      <div class="field">
-        <label>Country / Region</label>
-        <select id="countrySel" onchange="updateProvinces()"></select>
-      </div>
-      <div class="field">
-        <label>Province / State / Emirate</label>
-        <select id="provinceSel" onchange="updateCities()"></select>
-      </div>
-      <div class="field">
-        <label>City</label>
-        <select id="citySel" onchange="updatePostalSample()"></select>
-      </div>
-      <div class="field">
-        <label>Full Postal / ZIP Code</label>
-        <input type="text" id="postalInput" placeholder="Enter full postal code">
-      </div>
-    </div>
 
-    <div class="panel-section-title">2. Toy Age, Category / Material & 5,000+ Toy Dictionary Search</div>
-    <div class="grid-row">
-      <div class="field">
-        <label>Age Category (Up to 18+)</label>
-        <select id="ageSel">
-          <option value="All">All Ages (0 to 18+)</option>
-          <option value="0-3 Years">0 - 3 Years (Baby & Toddler)</option>
-          <option value="4-7 Years">4 - 7 Years (Kids)</option>
-          <option value="8-12 Years">8 - 12 Years (Tweens)</option>
-          <option value="13-17 Years">13 - 17 Years (Teens)</option>
-          <option value="18+ Years">18+ Years (Final Age / Collectors)</option>
-        </select>
+  <div id="homePage" class="page-section active">
+    <div class="panel-card">
+      <div class="panel-section-title">1. Select Country, Province / State, City &amp; Full Postal Code</div>
+      <div class="grid-row">
+        <div class="field">
+          <label>Country / Region</label>
+          <select id="countrySel" onchange="updateProvinces()"></select>
+        </div>
+        <div class="field">
+          <label>Province / State / Emirate</label>
+          <select id="provinceSel" onchange="updateCities()"></select>
+        </div>
+        <div class="field">
+          <label>City</label>
+          <select id="citySel" onchange="updatePostalSample()"></select>
+        </div>
+        <div class="field">
+          <label>Full Postal / ZIP Code</label>
+          <input type="text" id="postalInput" placeholder="Enter full postal code">
+        </div>
       </div>
-      <div class="field">
-        <label>Toy Category & Material Years</label>
-        <select id="metalSel">
-          <option value="All">All Toy Categories & Materials</option>
-          <option value="Educational Toys">Educational Toys (STEM & Learning)</option>
-          <option value="Baby Toys">Baby Toys (0+ Yrs Safe Sensory)</option>
-          <option value="Mind Testing Toys">Mind Testing Toys (Puzzles & IQ)</option>
-          <option value="Die-Cast Metal (3+ Yrs)">Die-Cast Metal (3+ Yrs)</option>
-          <option value="Stainless Steel (8+ Yrs)">Stainless Steel (8+ Yrs)</option>
-          <option value="Collector Alloy (18+ Yrs)">Collector Alloy (18+ Yrs)</option>
-          <option value="BPA-Free Plastic (0+ Yrs)">BPA-Free Plastic (0+ Yrs)</option>
-        </select>
-      </div>
-      <div class="field search-box-big">
-        <label>Toy Name or Brand (5,000+ Auto-Suggestions)</label>
-        <input type="text" id="queryInput" list="toySuggestions" placeholder="Type 2+ letters (e.g., Wooden Dinosaur, STEM, Robot)...">
-        <datalist id="toySuggestions"></datalist>
-      </div>
-    </div>
 
-    <div class="search-action-row">
-      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search Local & International Sellers</button>
+      <div class="panel-section-title">2. Toy Age, Category / Material &amp; 5,000+ Toy Dictionary Search</div>
+      <div class="grid-row">
+        <div class="field">
+          <label>Age Category (Up to 18+)</label>
+          <select id="ageSel">
+            <option value="All">All Ages (0 to 18+)</option>
+            <option value="0-3 Years">0 - 3 Years (Baby &amp; Toddler)</option>
+            <option value="4-7 Years">4 - 7 Years (Kids)</option>
+            <option value="8-12 Years">8 - 12 Years (Tweens)</option>
+            <option value="13-17 Years">13 - 17 Years (Teens)</option>
+            <option value="18+ Years">18+ Years (Final Age / Collectors)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Toy Category &amp; Material Years</label>
+          <select id="metalSel">
+            <option value="All">All Toy Categories &amp; Materials</option>
+            <option value="Educational Toys">Educational Toys (STEM &amp; Learning)</option>
+            <option value="Baby Toys">Baby Toys (0+ Yrs Safe Sensory)</option>
+            <option value="Mind Testing Toys">Mind Testing Toys (Puzzles &amp; IQ)</option>
+            <option value="Die-Cast Metal (3+ Yrs)">Die-Cast Metal (3+ Yrs)</option>
+            <option value="Stainless Steel (8+ Yrs)">Stainless Steel (8+ Yrs)</option>
+            <option value="Collector Alloy (18+ Yrs)">Collector Alloy (18+ Yrs)</option>
+            <option value="BPA-Free Plastic (0+ Yrs)">BPA-Free Plastic (0+ Yrs)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Toy Name or Brand (5,000+ Auto-Suggestions)</label>
+          <input type="text" id="queryInput" list="toySuggestions" placeholder="Type 2+ letters (e.g., Wooden Dinosaur, Robot)...">
+          <datalist id="toySuggestions"></datalist>
+        </div>
+      </div>
+
+      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search Local &amp; International Sellers</button>
     </div>
   </div>
 
-  <div class="status-bar" id="statusMsg">Select your country, province, city, and full postal code above to compare Local vs. International prices.</div>
+  <div id="resultsPage" class="page-section">
+    <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Search Filters</button>
+    <div class="status-bar" id="statusMsg">Loading results...</div>
 
-  <div id="localSection" style="display:none;">
-    <div class="section-banner">
-      <h2 id="localHeading">Local & In-Country Online Sellers</h2>
-      <span class="section-count" id="localCount">0 Sellers</span>
+    <div id="localSection" style="display:none;">
+      <div class="section-banner">
+        <h2 id="localHeading">1. Local &amp; In-Country Online Sellers</h2>
+        <span class="section-count" id="localCount">0 Sellers</span>
+      </div>
+      <div class="cards-grid" id="localGrid"></div>
     </div>
-    <div class="cards-grid" id="localGrid"></div>
+
+    <div id="intlSection" style="display:none;">
+      <div class="section-banner intl">
+        <h2 id="intlHeading">2. International / Cross-Border Sellers</h2>
+        <span class="section-count" id="intlCount">0 Sellers</span>
+      </div>
+      <div class="cards-grid" id="intlGrid"></div>
+    </div>
+  </div>
+  <div id="sellerPage" class="page-section">
+    <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Home</button>
+    <div class="panel-card legal-text">
+      <h2>Register Your Toy Store or Instagram Shop</h2>
+      <p>List your toys on Global AI Toy Finder and reach buyers across 24 countries. Registration is free—you only pay a <strong>5% commission</strong> on completed sales referred through our platform.</p>
+
+      <div class="grid-row" style="margin-top:16px;">
+        <div class="field">
+          <label>Store / Brand Name *</label>
+          <input type="text" id="regStore" placeholder="e.g., Maple Toy World or @torontotoys">
+        </div>
+        <div class="field">
+          <label>Owner / Contact Name *</label>
+          <input type="text" id="regOwner" placeholder="Full Name">
+        </div>
+        <div class="field">
+          <label>Business Email *</label>
+          <input type="email" id="regEmail" placeholder="seller@yourstore.com">
+        </div>
+      </div>
+
+      <div class="grid-row">
+        <div class="field">
+          <label>Country *</label>
+          <select id="regCountry"></select>
+        </div>
+        <div class="field">
+          <label>City *</label>
+          <input type="text" id="regCity" placeholder="e.g., Kitchener, Mumbai, Dubai">
+        </div>
+        <div class="field">
+          <label>Sales Channel *</label>
+          <select id="regChannel">
+            <option value="Online Website">Online Website Store</option>
+            <option value="Instagram">Instagram Video / Reel Shop</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Store Website or Instagram Link *</label>
+          <input type="text" id="regUrl" placeholder="https://yourstore.com or https://instagram.com">
+        </div>
+      </div>
+
+      <div class="agree-box">
+        <input type="checkbox" id="agree5Pct">
+        <label for="agree5Pct" style="font-size:13px; color:#3e2723; cursor:pointer;">
+          <strong>Seller Commission Agreement:</strong> I confirm that I am authorized to sell these toys online and I explicitly agree to pay a <strong>5% commission</strong> to Global AI Toy Finder on every completed sale generated through this website.
+        </label>
+      </div>
+
+      <button type="button" class="btn-search" onclick="submitSellerRegistration()">Complete Seller Registration</button>
+      <div id="regStatus" style="margin-top:14px; font-weight:700; font-size:14px;"></div>
+    </div>
   </div>
 
-  <div id="intlSection" style="display:none;">
-    <div class="section-banner intl">
-      <h2 id="intlHeading">International / Cross-Border Sellers</h2>
-      <span class="section-count" id="intlCount">0 Sellers</span>
+  <div id="aboutPage" class="page-section">
+    <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Home</button>
+    <div class="panel-card legal-text">
+      <h2>About Global AI Toy Finder</h2>
+      <p>Global AI Toy Finder is an AI-powered toy discovery and price comparison platform designed to help parents, gift buyers, and collectors find verified online toy sellers locally and internationally.</p>
+      <h3>What We Offer</h3>
+      <p><strong>1. Segregated Local &amp; International Search:</strong> Compare domestic stores in your exact city and postal code alongside international cross-border retailers without mixing results.</p>
+      <p><strong>2. Age &amp; Safety Categorization:</strong> Filter toys from newborn baby sensory items (0-3 years) and STEM educational kits up to 18+ collector models and metal-grade builds.</p>
+      <p><strong>3. Social &amp; Retail Marketplace:</strong> Connects shoppers directly with both major online retailers and independent Instagram video toy sellers.</p>
     </div>
-    <div class="cards-grid" id="intlGrid"></div>
   </div>
+
+  <div id="privacyPage" class="page-section">
+    <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Home</button>
+    <div class="panel-card legal-text">
+      <h2>Privacy Policy</h2>
+      <p>Last Updated: December 2026</p>
+      <h3>1. Information We Collect</h3>
+      <p>When you search for toys, we process your selected country, province, city, and postal code solely to display accurate local shipping availability and currency conversions. We do not store personal shopper payment card details on our servers.</p>
+      <h3>2. Seller Registration Data</h3>
+      <p>Information submitted by registered toy sellers (store name, contact email, location, and store URL) is used to display your storefront to shoppers and track referral commissions.</p>
+      <h3>3. Third-Party Links</h3>
+      <p>Clicking a purchase button redirects you to external retailer websites or Instagram pages. Please review the respective seller's privacy policy before completing checkout.</p>
+    </div>
+  </div>
+
+  <div id="termsPage" class="page-section">
+    <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Home</button>
+    <div class="panel-card legal-text">
+      <h2>Terms &amp; Conditions</h2>
+      <p>Welcome to Global AI Toy Finder. By accessing or using our website, you agree to the following terms:</p>
+      <h3>1. Price &amp; Availability Accuracy</h3>
+      <p>Prices, local currency conversions, and delivery estimates are retrieved in real time from third-party retailers and registered sellers. Final checkout pricing is determined on the seller's website.</p>
+      <h3>2. Registered Seller 5% Commission Policy</h3>
+      <p>Merchants who register through the Seller Portal agree to a <strong>5% referral commission</strong> on gross product sales completed through links originating from Global AI Toy Finder.</p>
+      <h3>3. Age &amp; Safety Compliance</h3>
+      <p>Buyers should always verify manufacturer age labels and choking hazard warnings on the seller's packaging before giving any toy to young children.</p>
+    </div>
+  </div>
+
 </div>
 <script>
 const worldData = {
@@ -366,9 +514,30 @@ const baseToyNouns = [
 let toyDictionary5000 = [];
 let totalCommission = 0;
 
+function toggleMenu() {
+  document.getElementById("menuDropdown").classList.toggle("show-menu");
+}
+
+window.onclick = function(event) {
+  if (!event.target.matches('.btn-menu')) {
+    const dropdowns = document.getElementsByClassName("dropdown-content");
+    for (let i = 0; i < dropdowns.length; i++) {
+      dropdowns[i].classList.remove('show-menu');
+    }
+  }
+};
+
+function showPage(pageId) {
+  const pages = document.getElementsByClassName("page-section");
+  for (let i = 0; i < pages.length; i++) {
+    pages[i].classList.remove("active");
+  }
+  document.getElementById(pageId).classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function buildToyDictionary() {
   const comboSet = new Set();
-
   for (let m = 0; m < toyModifiers.length; m++) {
     for (let b = 0; b < baseToyNouns.length; b++) {
       comboSet.add(toyModifiers[m] + " " + baseToyNouns[b]);
@@ -376,7 +545,6 @@ function buildToyDictionary() {
     }
     if (comboSet.size >= 5000) break;
   }
-
   if (comboSet.size < 5000) {
     for (let m = 0; m < 25; m++) {
       for (let t = 0; t < toyThemes.length; t++) {
@@ -389,7 +557,6 @@ function buildToyDictionary() {
       if (comboSet.size >= 5000) break;
     }
   }
-
   toyDictionary5000 = Array.from(comboSet).sort();
 
   const inputBox = document.getElementById("queryInput");
@@ -402,7 +569,6 @@ function buildToyDictionary() {
 
     const exactStarts = [];
     const closeContains = [];
-
     for (let i = 0; i < toyDictionary5000.length; i++) {
       const name = toyDictionary5000[i];
       const lower = name.toLowerCase();
@@ -413,25 +579,33 @@ function buildToyDictionary() {
       }
       if (exactStarts.length + closeContains.length >= 25) break;
     }
-
-    const bestMatches = exactStarts.concat(closeContains).slice(0, 15);
-    bestMatches.forEach(function(match) {
+    exactStarts.concat(closeContains).slice(0, 15).forEach(function(match) {
       const option = document.createElement("option");
       option.value = match;
       dataList.appendChild(option);
     });
   });
 }
+
 function initCountries() {
   const cSel = document.getElementById("countrySel");
+  const regCSel = document.getElementById("regCountry");
   cSel.innerHTML = "";
+  regCSel.innerHTML = "";
+
   Object.keys(worldData).forEach(function(country) {
-    const opt = document.createElement("option");
-    opt.value = country;
-    opt.textContent = country;
-    cSel.appendChild(opt);
+    const opt1 = document.createElement("option");
+    opt1.value = country;
+    opt1.textContent = country;
+    cSel.appendChild(opt1);
+
+    const opt2 = document.createElement("option");
+    opt2.value = country;
+    opt2.textContent = country;
+    regCSel.appendChild(opt2);
   });
   cSel.value = "CANADA";
+  regCSel.value = "CANADA";
   updateProvinces();
 }
 
@@ -474,6 +648,64 @@ function updatePostalSample() {
   document.getElementById("postalInput").value = sampleZip;
 }
 
+async function submitSellerRegistration() {
+  const storeName = document.getElementById("regStore").value.trim();
+  const ownerName = document.getElementById("regOwner").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const country = document.getElementById("regCountry").value;
+  const city = document.getElementById("regCity").value.trim();
+  const channel = document.getElementById("regChannel").value;
+  const url = document.getElementById("regUrl").value.trim();
+  const agreed = document.getElementById("agree5Pct").checked;
+  const statusEl = document.getElementById("regStatus");
+
+  if (!storeName || !ownerName || !email || !city || !url) {
+    statusEl.style.color = "#dc2626";
+    statusEl.textContent = "Please fill in all required seller fields.";
+    return;
+  }
+  if (!agreed) {
+    statusEl.style.color = "#dc2626";
+    statusEl.textContent = "You must check the box to agree to the 5% commission policy.";
+    return;
+  }
+
+  try {
+    const res = await fetch("/api/register-seller", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        store_name: storeName,
+        owner_name: ownerName,
+        email: email,
+        country: country,
+        city: city,
+        store_url: url,
+        seller_channel: channel,
+        agreed_5pct: agreed
+      })
+    });
+    const data = await res.json();
+    if (data.error) {
+      statusEl.style.color = "#dc2626";
+      statusEl.textContent = data.error;
+    } else {
+      statusEl.style.color = "#2e7d32";
+      statusEl.textContent = data.message;
+    }
+  } catch (err) {
+    statusEl.style.color = "#dc2626";
+    statusEl.textContent = "Registration error: " + err.message;
+  }
+}
+
+function makeBadge(text, cssClass) {
+  const el = document.createElement("div");
+  el.className = "badge " + cssClass;
+  el.textContent = text;
+  return el;
+}
+
 function renderOfferCards(offers, container, selectedAge, selectedMetal) {
   container.innerHTML = "";
   offers.forEach(function(item) {
@@ -483,7 +715,7 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     const isInsta = item.seller_type === "Instagram Video Seller";
     const isIntl = item.seller_type === "International Retailer";
 
-    const badgeClass = isInsta ? "badge b-insta" : (isIntl ? "badge b-intl" : "badge b-local");
+    const badgeClass = isInsta ? "b-insta" : (isIntl ? "b-intl" : "b-local");
     const displayAge = (selectedAge === "All") ? (item.age_category || "All Ages") : selectedAge;
     const displayMetal = (selectedMetal === "All") ? (item.metal_years || "Standard Build") : selectedMetal;
 
@@ -501,112 +733,99 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     titleDiv.textContent = item.title;
     body.appendChild(titleDiv);
 
-    const priceDiv = document.createElement("div");
-    priceDiv.className = "price-line";
-    priceDiv.innerHTML = "<span class='price-tag'>" + item.price + "</span><span class='seller-name'>" + item.seller + "</span>";
-    body.appendChild(priceDiv);
+    const priceLine = document.createElement("div");
+    priceLine.className = "price-line";
 
-    const badgesDiv = document.createElement("div");
-    badgesDiv.className = "badges";
-    badgesDiv.innerHTML =
-      "<span class='" + badgeClass + "'>" + item.city_badge + "</span>" +
-      "<span class='badge b-spec'>Age: " + displayAge + "</span>" +
-      "<span class='badge b-spec'>" + displayMetal + "</span>";
-    body.appendChild(badgesDiv);
-
-    const footer = document.createElement("div");
-    footer.className = "card-footer";
-
-    const deliv = document.createElement("span");
-    deliv.className = "delivery-txt";
-    deliv.textContent = item.delivery;
-    footer.appendChild(deliv);
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = isInsta ? "btn-buy btn-insta" : (isIntl ? "btn-buy btn-intl" : "btn-buy");
-    btn.textContent = isInsta ? "Watch Video & Buy" : (isIntl ? "Buy International" : "Buy Local");
-    btn.onclick = function() {
-      buyItem(item.seller, item.buy_link, item.extracted_price || 30);
-    };
-    footer.appendChild(btn);
-
-    body.appendChild(footer);
-    card.appendChild(body);
-    container.appendChild(card);
-  });
-}
-
-async function fetchLiveToys() {
-  const country = document.getElementById("countrySel").value;
-  const province = document.getElementById("provinceSel").value;
-  const city = document.getElementById("citySel").value;
-  const postal = document.getElementById("postalInput").value.trim();
-  const query = document.getElementById("queryInput").value.trim() || "Educational Toy";
-  const age = document.getElementById("ageSel").value;
-  const metal = document.getElementById("metalSel").value;
-
-  const status = document.getElementById("statusMsg");
-  const localSec = document.getElementById("localSection");
-  const intlSec = document.getElementById("intlSection");
-
-  localSec.style.display = "none";
-  intlSec.style.display = "none";
-
-  const locText = [city, province, postal, country].filter(Boolean).join(", ");
-  status.textContent = "Separating Local (" + country + ") sellers and International sellers for " + locText + "...";
-
-  try {
-    const url = "/api/search-toys?query=" + encodeURIComponent(query) +
-      "&country=" + encodeURIComponent(country) +
-      "&province=" + encodeURIComponent(province) +
-      "&city=" + encodeURIComponent(city) +
-      "&postal_code=" + encodeURIComponent(postal) +
-      "&age=" + encodeURIComponent(age) +
-      "&metal=" + encodeURIComponent(metal);
-
-    const res = await fetch(url);
-    const data = await res.json();
-
-    if (data.error) {
-      status.textContent = data.error;
-      status.style.color = "#dc2626";
-      return;
-    }
-
-    status.style.color = "#4e342e";
-    const localList = data.local_offers || [];
-    const intlList = data.international_offers || [];
-
-    status.textContent = "Results for " + (data.area_label || locText) + " — Segregated into Local & International Sellers:";
-
-    document.getElementById("localHeading").textContent = "1. Local & In-Country Online Sellers (" + country + ")";
-    document.getElementById("localCount").textContent = localList.length + " Local Offers";
-    renderOfferCards(localList, document.getElementById("localGrid"), age, metal);
-    localSec.style.display = "block";
-
-    document.getElementById("intlHeading").textContent = "2. International / Cross-Border Sellers (Ships to " + country + ")";
-    document.getElementById("intlCount").textContent = intlList.length + " International Offers";
-    renderOfferCards(intlList, document.getElementById("intlGrid"), age, metal);
-    intlSec.style.display = "block";
-
-  } catch (err) {
-    status.textContent = "Connection error: " + err.message;
-    status.style.color = "#dc2626";
-  }
-}
-
-function buyItem(seller, link, price) {
-  const commission = price * 0.10;
-  window.open(link, "_blank");
-  totalCommission += commission;
-  document.getElementById("walletAmt").textContent = totalCommission.toFixed(2);
-}
-
-window.onload = function() {
-  initCountries();
-  buildToyDictionary();
+    const priceTag = document.createElement("div");
+    priceTag.className = "price-tag";
+    priceTag.textContent = item.price;
+    priceLine.appendChild(priceTag);
+const sellerTag = document.createElement("div");
+sellerTag.className = "seller-name";
+sellerTag.textContent = item.seller;
+priceLine.appendChild(sellerTag);
+body.appendChild(priceLine);
+const badgesDiv = document.createElement("div");
+badgesDiv.className = "badges";
+badgesDiv.appendChild(makeBadge(item.city_badge, badgeClass));
+badgesDiv.appendChild(makeBadge("Age: " + displayAge, "b-spec"));
+badgesDiv.appendChild(makeBadge(displayMetal, "b-spec"));
+body.appendChild(badgesDiv);
+const footer = document.createElement("div");
+footer.className = "card-footer";
+const deliv = document.createElement("div");
+deliv.className = "delivery-txt";
+deliv.textContent = item.delivery;
+footer.appendChild(deliv);
+const btn = document.createElement("button");
+btn.type = "button";
+btn.className = isInsta ? "btn-buy btn-insta" : (isIntl ? "btn-buy btn-intl" : "btn-buy");
+btn.textContent = isInsta ? "Watch Video & Buy" : (isIntl ? "Buy International" : "Buy Local");
+btn.onclick = function() {
+buyItem(item.seller, item.buy_link, item.extracted_price || 30);
 };
-</script>
-</body>
-</html>
+footer.appendChild(btn);
+body.appendChild(footer);
+card.appendChild(body);
+container.appendChild(card);
+});
+}
+async function fetchLiveToys() {
+const country = document.getElementById("countrySel").value;
+const province = document.getElementById("provinceSel").value;
+const city = document.getElementById("citySel").value;
+const postal = document.getElementById("postalInput").value.trim();
+const query = document.getElementById("queryInput").value.trim() || "Educational Toy";
+const age = document.getElementById("ageSel").value;
+const metal = document.getElementById("metalSel").value;
+showPage("resultsPage");
+const status = document.getElementById("statusMsg");
+const localSec = document.getElementById("localSection");
+const intlSec = document.getElementById("intlSection");
+localSec.style.display = "none";
+intlSec.style.display = "none";
+const locText = [city, province, postal, country].filter(Boolean).join(", ");
+status.style.color = "#4e342e";
+status.textContent = "Searching Local (" + country + ") and International sellers for " + query + " in " + locText + "...";
+try {
+const url = "/api/search-toys?query=" + encodeURIComponent(query) +
+"&country=" + encodeURIComponent(country) +
+"&province=" + encodeURIComponent(province) +
+"&city=" + encodeURIComponent(city) +
+"&postal_code=" + encodeURIComponent(postal) +
+"&age=" + encodeURIComponent(age) +
+"&metal=" + encodeURIComponent(metal);
+const res = await fetch(url);
+const data = await res.json();
+if (data.error) {
+status.textContent = data.error;
+status.style.color = "#dc2626";
+return;
+}
+const localList = data.local_offers || [];
+const intlList = data.international_offers || [];
+status.textContent = "Results for " + query + " in " + (data.area_label || locText) + ":";
+document.getElementById("localHeading").textContent = "1. Local & In-Country Online Sellers (" + country + ")";
+document.getElementById("localCount").textContent = localList.length + " Local Offers";
+renderOfferCards(localList, document.getElementById("localGrid"), age, metal);
+localSec.style.display = "block";
+document.getElementById("intlHeading").textContent = "2. International / Cross-Border Sellers (Ships to " + country + ")";
+document.getElementById("intlCount").textContent = intlList.length + " International Offers";
+renderOfferCards(intlList, document.getElementById("intlGrid"), age, metal);
+intlSec.style.display = "block";
+} catch (err) {
+status.textContent = "Connection error: " + err.message;
+status.style.color = "#dc2626";
+}
+}
+function buyItem(seller, link, price) {
+const commission = price * 0.05;
+window.open(link, "_blank");
+totalCommission += commission;
+document.getElementById("walletAmt").textContent = totalCommission.toFixed(2);
+}
+window.onload = function() {
+initCountries();
+buildToyDictionary();
+};
+
