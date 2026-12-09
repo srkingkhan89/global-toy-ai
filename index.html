@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Global AI Toy Finder | Worldwide Price & Local Stock</title>
+<title>Global AI Toy Finder | Local & International Price Comparison</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-    background-color: #f3e5d8;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%238d6e63' fill-opacity='0.11'%3E%3Crect x='18' y='20' width='26' height='26' rx='5'/%3E%3Ctext x='31' y='38' font-family='Arial' font-size='14' font-weight='bold' fill='%23f3e5d8' text-anchor='middle'%3EA%3C/text%3E%3Ccircle cx='115' cy='34' r='13'/%3E%3Ccircle cx='103' cy='22' r='5'/%3E%3Ccircle cx='127' cy='22' r='5'/%3E%3Cpolygon points='35,105 52,132 18,132'/%3E%3Crect x='100' y='105' width='34' height='16' rx='6'/%3E%3Ccircle cx='108' cy='124' r='5'/%3E%3Ccircle cx='126' cy='124' r='5'/%3E%3Cpath d='M75 68 L83 68 L83 60 L91 60 L91 68 L99 68 L99 76 L91 76 L91 84 L83 84 L83 76 L75 76 Z'/%3E%3C/g%3E%3C/svg%3E");
+    background-color: #efe0d1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%236d4c41' fill-opacity='0.18'%3E%3Crect x='20' y='22' width='36' height='36' rx='7'/%3E%3Ctext x='38' y='46' font-family='Arial' font-size='20' font-weight='bold' fill='%23efe0d1' text-anchor='middle'%3EA%3C/text%3E%3Ccircle cx='155' cy='45' r='18'/%3E%3Ccircle cx='138' cy='28' r='7'/%3E%3Ccircle cx='172' cy='28' r='7'/%3E%3Cpolygon points='45,140 68,178 22,178'/%3E%3Crect x='132' y='142' width='48' height='22' rx='8'/%3E%3Ccircle cx='144' cy='168' r='7'/%3E%3Ccircle cx='168' cy='168' r='7'/%3E%3Cpath d='M95 92 L106 92 L106 81 L117 81 L117 92 L128 92 L128 103 L117 103 L117 114 L106 114 L106 103 L95 103 Z'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
     color: #3e2723;
     line-height: 1.5;
   }
@@ -31,7 +32,7 @@
   .main-wrap { max-width: 1150px; margin: -44px auto 45px auto; padding: 0 18px; }
   .search-panel {
     background: #fffdf9; border-radius: 16px; padding: 26px;
-    box-shadow: 0 10px 30px rgba(62, 39, 35, 0.12);
+    box-shadow: 0 10px 30px rgba(62, 39, 35, 0.14);
     border: 1px solid #d7ccc8; margin-bottom: 24px;
   }
   .panel-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #6d4c41; margin-bottom: 10px; }
@@ -50,12 +51,20 @@
     cursor: pointer; box-shadow: 0 4px 12px rgba(78, 52, 46, 0.3);
   }
   .btn-search:hover { background: linear-gradient(135deg, #5d4037, #3e2723); }
-  .status-bar { font-size: 14px; font-weight: 700; color: #4e342e; margin-bottom: 16px; padding-left: 4px; }
-  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .status-bar { font-size: 14px; font-weight: 700; color: #4e342e; margin-bottom: 18px; padding-left: 4px; }
+  .section-banner {
+    background: #fffdf9; border-left: 6px solid #2e7d32; padding: 14px 18px;
+    border-radius: 10px; margin: 22px 0 14px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .section-banner.intl { border-left-color: #1565c0; }
+  .section-banner h2 { font-size: 18px; color: #3e2723; }
+  .section-count { font-size: 12px; font-weight: 700; background: #efebe9; color: #4e342e; padding: 4px 10px; border-radius: 20px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 24px; }
   @media (max-width: 540px) { .cards-grid { grid-template-columns: 1fr; } }
   .card {
     background: #fffdf9; border-radius: 14px; padding: 18px; border: 1px solid #d7ccc8;
-    box-shadow: 0 3px 12px rgba(62, 39, 35, 0.06); display: flex; gap: 16px; align-items: center;
+    box-shadow: 0 3px 12px rgba(62, 39, 35, 0.08); display: flex; gap: 16px; align-items: center;
   }
   .toy-img { width: 105px; height: 105px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e0d6cf; padding: 6px; flex-shrink: 0; }
   .card-body { flex: 1; min-width: 0; }
@@ -65,7 +74,8 @@
   .seller-name { font-size: 13px; font-weight: 600; color: #4e342e; background: #efebe9; padding: 2px 8px; border-radius: 5px; }
   .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
   .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-  .b-city { background: #dcedc8; color: #33691e; }
+  .b-local { background: #dcedc8; color: #33691e; }
+  .b-intl { background: #dbeafe; color: #1e40af; }
   .b-insta { background: #fce4ec; color: #ad1457; }
   .b-spec { background: #ede7f6; color: #4527a0; }
   .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #efebe9; padding-top: 10px; }
@@ -73,13 +83,15 @@
   .btn-buy { background: #e65100; color: #fff; border: none; padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .btn-buy:hover { background: #bf360c; }
   .btn-insta { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
+  .btn-intl { background: #1565c0; }
+  .btn-intl:hover { background: #0d47a1; }
 </style>
 </head>
 <body>
 
 <div class="hero">
   <h1>Global AI Toy Finder</h1>
-  <p>Compare live online prices across 24 countries, provinces, cities & full postal codes + Instagram video sellers.</p>
+  <p>Segregated Local & International Price Comparison across 24 countries, provinces, cities & full postal codes.</p>
   <div class="wallet-pill">
     <span>Owner 10% Commission Wallet:</span>
     <strong>$<span id="walletAmt">0.00</span> USD</strong>
@@ -141,12 +153,27 @@
     </div>
 
     <div class="search-action-row">
-      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search City & Worldwide Sellers</button>
+      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search Local & International Sellers</button>
     </div>
   </div>
 
-  <div class="status-bar" id="statusMsg">Select your country, province, city, and full postal code above to compare live prices.</div>
-  <div class="cards-grid" id="resultsArea"></div>
+  <div class="status-bar" id="statusMsg">Select your country, province, city, and full postal code above to compare Local vs. International prices.</div>
+
+  <div id="localSection" style="display:none;">
+    <div class="section-banner">
+      <h2 id="localHeading">Local & In-Country Online Sellers</h2>
+      <span class="section-count" id="localCount">0 Sellers</span>
+    </div>
+    <div class="cards-grid" id="localGrid"></div>
+  </div>
+
+  <div id="intlSection" style="display:none;">
+    <div class="section-banner intl">
+      <h2 id="intlHeading">International / Cross-Border Sellers</h2>
+      <span class="section-count" id="intlCount">0 Sellers</span>
+    </div>
+    <div class="cards-grid" id="intlGrid"></div>
+  </div>
 </div>
 <script>
 const worldData = {
@@ -347,6 +374,69 @@ function updatePostalSample() {
   document.getElementById("postalInput").value = sampleZip;
 }
 
+function renderOfferCards(offers, container, selectedAge, selectedMetal) {
+  container.innerHTML = "";
+  offers.forEach(function(item) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const isInsta = item.seller_type === "Instagram Video Seller";
+    const isIntl = item.seller_type === "International Retailer";
+
+    const badgeClass = isInsta ? "badge b-insta" : (isIntl ? "badge b-intl" : "badge b-local");
+    const displayAge = (selectedAge === "All") ? (item.age_category || "All Ages") : selectedAge;
+    const displayMetal = (selectedMetal === "All") ? (item.metal_years || "Standard Build") : selectedMetal;
+
+    const img = document.createElement("img");
+    img.className = "toy-img";
+    img.src = item.image_url || "";
+    img.alt = "Toy Photo";
+    card.appendChild(img);
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    const titleDiv = document.createElement("div");
+    titleDiv.className = "toy-title";
+    titleDiv.textContent = item.title;
+    body.appendChild(titleDiv);
+
+    const priceDiv = document.createElement("div");
+    priceDiv.className = "price-line";
+    priceDiv.innerHTML = "<span class='price-tag'>" + item.price + "</span><span class='seller-name'>" + item.seller + "</span>";
+    body.appendChild(priceDiv);
+
+    const badgesDiv = document.createElement("div");
+    badgesDiv.className = "badges";
+    badgesDiv.innerHTML =
+      "<span class='" + badgeClass + "'>" + item.city_badge + "</span>" +
+      "<span class='badge b-spec'>Age: " + displayAge + "</span>" +
+      "<span class='badge b-spec'>" + displayMetal + "</span>";
+    body.appendChild(badgesDiv);
+
+    const footer = document.createElement("div");
+    footer.className = "card-footer";
+
+    const deliv = document.createElement("span");
+    deliv.className = "delivery-txt";
+    deliv.textContent = item.delivery;
+    footer.appendChild(deliv);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = isInsta ? "btn-buy btn-insta" : (isIntl ? "btn-buy btn-intl" : "btn-buy");
+    btn.textContent = isInsta ? "Watch Video & Buy" : (isIntl ? "Buy International" : "Buy Local");
+    btn.onclick = function() {
+      buyItem(item.seller, item.buy_link, item.extracted_price || 30);
+    };
+    footer.appendChild(btn);
+
+    body.appendChild(footer);
+    card.appendChild(body);
+    container.appendChild(card);
+  });
+}
+
 async function fetchLiveToys() {
   const country = document.getElementById("countrySel").value;
   const province = document.getElementById("provinceSel").value;
@@ -357,10 +447,14 @@ async function fetchLiveToys() {
   const metal = document.getElementById("metalSel").value;
 
   const status = document.getElementById("statusMsg");
-  const area = document.getElementById("resultsArea");
+  const localSec = document.getElementById("localSection");
+  const intlSec = document.getElementById("intlSection");
+
+  localSec.style.display = "none";
+  intlSec.style.display = "none";
+
   const locText = [city, province, postal, country].filter(Boolean).join(", ");
-  status.textContent = "Searching live online stores and Instagram video sellers for " + locText + "...";
-  area.innerHTML = "";
+  status.textContent = "Separating Local (" + country + ") sellers and International sellers for " + locText + "...";
 
   try {
     const url = "/api/search-toys?query=" + encodeURIComponent(query) +
@@ -381,66 +475,21 @@ async function fetchLiveToys() {
     }
 
     status.style.color = "#4e342e";
-    const allOffers = [].concat(data.instagram_offers || [], data.retail_offers || []);
-    status.textContent = "Showing " + allOffers.length + " verified online sellers deliverable to " + (data.area_label || locText);
+    const localList = data.local_offers || [];
+    const intlList = data.international_offers || [];
 
-    allOffers.forEach(function(item) {
-      const card = document.createElement("div");
-      card.className = "card";
+    status.textContent = "Results for " + (data.area_label || locText) + " — Segregated into Local & International Sellers:";
 
-      const isInsta = item.seller_type === "Instagram Video Seller";
-      const badgeClass = isInsta ? "badge b-insta" : "badge b-city";
-      const displayAge = (age === "All") ? (item.age_category || "All Ages") : age;
-      const displayMetal = (metal === "All") ? (item.metal_years || "Standard Build") : metal;
+    document.getElementById("localHeading").textContent = "1. Local & In-Country Online Sellers (" + country + ")";
+    document.getElementById("localCount").textContent = localList.length + " Local Offers";
+    renderOfferCards(localList, document.getElementById("localGrid"), age, metal);
+    localSec.style.display = "block";
 
-      const img = document.createElement("img");
-      img.className = "toy-img";
-      img.src = item.image_url || "";
-      img.alt = "Toy Photo";
-      card.appendChild(img);
+    document.getElementById("intlHeading").textContent = "2. International / Cross-Border Sellers (Ships to " + country + ")";
+    document.getElementById("intlCount").textContent = intlList.length + " International Offers";
+    renderOfferCards(intlList, document.getElementById("intlGrid"), age, metal);
+    intlSec.style.display = "block";
 
-      const body = document.createElement("div");
-      body.className = "card-body";
-
-      const titleDiv = document.createElement("div");
-      titleDiv.className = "toy-title";
-      titleDiv.textContent = item.title;
-      body.appendChild(titleDiv);
-
-      const priceDiv = document.createElement("div");
-      priceDiv.className = "price-line";
-      priceDiv.innerHTML = "<span class='price-tag'>" + item.price + "</span><span class='seller-name'>" + item.seller + "</span>";
-      body.appendChild(priceDiv);
-
-      const badgesDiv = document.createElement("div");
-      badgesDiv.className = "badges";
-      badgesDiv.innerHTML =
-        "<span class='" + badgeClass + "'>" + item.city_badge + "</span>" +
-        "<span class='badge b-spec'>Age: " + displayAge + "</span>" +
-        "<span class='badge b-spec'>" + displayMetal + "</span>";
-      body.appendChild(badgesDiv);
-
-      const footer = document.createElement("div");
-      footer.className = "card-footer";
-
-      const deliv = document.createElement("span");
-      deliv.className = "delivery-txt";
-      deliv.textContent = item.delivery;
-      footer.appendChild(deliv);
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = isInsta ? "btn-buy btn-insta" : "btn-buy";
-      btn.textContent = isInsta ? "Watch Video & Buy" : "Buy on Seller Site";
-      btn.onclick = function() {
-        buyItem(item.seller, item.buy_link, item.extracted_price || 30);
-      };
-      footer.appendChild(btn);
-
-      body.appendChild(footer);
-      card.appendChild(body);
-      area.appendChild(card);
-    });
   } catch (err) {
     status.textContent = "Connection error: " + err.message;
     status.style.color = "#dc2626";
