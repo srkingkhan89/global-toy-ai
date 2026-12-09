@@ -9,13 +9,13 @@
   body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #f3f6fb; color: #1f2937; line-height: 1.5; }
   .hero { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%); color: #fff; padding: 36px 20px 65px 20px; text-align: center; }
   .hero h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
-  .hero p { font-size: 15px; opacity: 0.92; max-width: 680px; margin: 0 auto 18px auto; }
+  .hero p { font-size: 15px; opacity: 0.92; max-width: 720px; margin: 0 auto 18px auto; }
   .wallet-pill { display: inline-flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.16); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 50px; font-size: 14px; }
   .wallet-pill strong { font-size: 18px; color: #fde047; }
-  .main-wrap { max-width: 1120px; margin: -42px auto 40px auto; padding: 0 18px; }
+  .main-wrap { max-width: 1140px; margin: -42px auto 40px auto; padding: 0 18px; }
   .search-panel { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); border: 1px solid #e2e8f0; margin-bottom: 24px; }
   .panel-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #2563eb; margin-bottom: 10px; }
-  .grid-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .grid-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
   .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 5px; }
   .field input, .field select { width: 100%; padding: 11px 13px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 14px; color: #0f172a; background: #f8fafc; transition: all 0.2s; }
   .field input:focus, .field select:focus { outline: none; border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
@@ -50,7 +50,7 @@
 
 <div class="hero">
   <h1>Global AI Toy Finder</h1>
-  <p>Compare live online prices across your province, postal code, and worldwide retailers + Instagram video sellers.</p>
+  <p>Compare live online prices across 24 countries, provinces, cities, and postal codes + Instagram video sellers.</p>
   <div class="wallet-pill">
     <span>Owner 10% Commission Wallet:</span>
     <strong>$<span id="walletAmt">0.00</span> USD</strong>
@@ -59,25 +59,23 @@
 
 <div class="main-wrap">
   <div class="search-panel">
-    <div class="panel-section-title">1. Delivery Location (Verify Local City & Province Stock)</div>
+    <div class="panel-section-title">1. Select Country, Province / State, City & Full Postal Code</div>
     <div class="grid-row">
       <div class="field">
-        <label>Country</label>
-        <select id="countrySel">
-          <option value="Canada">Canada</option>
-          <option value="USA">United States (USA)</option>
-          <option value="UK">United Kingdom</option>
-          <option value="India">India</option>
-          <option value="Germany">Germany</option>
-        </select>
+        <label>Country / Region</label>
+        <select id="countrySel" onchange="updateProvinces()"></select>
       </div>
       <div class="field">
-        <label>Province / State</label>
-        <input type="text" id="provinceInput" placeholder="e.g., Ontario, NY, Maharashtra">
+        <label>Province / State / Emirate</label>
+        <select id="provinceSel" onchange="updateCities()"></select>
+      </div>
+      <div class="field">
+        <label>City</label>
+        <select id="citySel"></select>
       </div>
       <div class="field">
         <label>Full Postal / ZIP Code</label>
-        <input type="text" id="postalInput" placeholder="e.g., N2M 1A1 or 10001">
+        <input type="text" id="postalInput" placeholder="e.g., N2M 1A1, 10001, 31411">
       </div>
     </div>
 
@@ -111,19 +109,208 @@
     </div>
 
     <div class="search-action-row">
-      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search Local & Worldwide Sellers</button>
+      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search City & Worldwide Sellers</button>
     </div>
   </div>
 
-  <div class="status-bar" id="statusMsg">Enter your province, full postal code, and toy name above to compare live prices.</div>
+  <div class="status-bar" id="statusMsg">Select your country, province, city, and postal code above to compare live prices.</div>
   <div class="cards-grid" id="resultsArea"></div>
 </div>
 <script>
+const worldData = {
+  "UNITED STATES": {
+    "California": ["Los Angeles", "San Francisco", "San Diego", "San Jose"],
+    "New York": ["New York City", "Buffalo", "Rochester", "Albany"],
+    "Texas": ["Houston", "Dallas", "Austin", "San Antonio"],
+    "Florida": ["Miami", "Orlando", "Tampa", "Jacksonville"],
+    "Illinois": ["Chicago", "Aurora", "Naperville"]
+  },
+  "CANADA": {
+    "Ontario": ["Toronto", "Kitchener", "Waterloo", "Ottawa", "Mississauga", "London", "Hamilton"],
+    "British Columbia": ["Vancouver", "Surrey", "Victoria", "Burnaby"],
+    "Alberta": ["Calgary", "Edmonton", "Red Deer"],
+    "Quebec": ["Montreal", "Quebec City", "Laval"],
+    "Manitoba": ["Winnipeg", "Brandon"]
+  },
+  "BRAZIL": {
+    "Sao Paulo": ["Sao Paulo", "Campinas", "Santos"],
+    "Rio de Janeiro": ["Rio de Janeiro", "Niteroi"],
+    "Minas Gerais": ["Belo Horizonte", "Uberlandia"],
+    "Parana": ["Curitiba", "Londrina"]
+  },
+  "UNITED KINGDOM": {
+    "England": ["London", "Manchester", "Birmingham", "Liverpool", "Leeds"],
+    "Scotland": ["Edinburgh", "Glasgow", "Aberdeen", "Dundee"],
+    "Wales": ["Cardiff", "Swansea"],
+    "Northern Ireland": ["Belfast", "Derry"]
+  },
+  "GREENLAND": {
+    "Sermersooq": ["Nuuk", "Tasiilaq"],
+    "Avannaata": ["Ilulissat", "Qaanaaq"],
+    "Qeqqata": ["Sisimiut", "Maniitsoq"]
+  },
+  "SCOTLAND": {
+    "Lothian": ["Edinburgh", "Livingston"],
+    "Strathclyde": ["Glasgow", "Paisley"],
+    "Grampian": ["Aberdeen", "Inverness"],
+    "Tayside": ["Dundee", "Perth"]
+  },
+  "QATAR": {
+    "Doha": ["Doha", "West Bay", "The Pearl"],
+    "Al Rayyan": ["Al Rayyan", "Education City"],
+    "Al Wakrah": ["Al Wakrah", "Mesaieed"],
+    "Al Khor": ["Al Khor"]
+  },
+  "UNITED ARAB EMIRATES": {
+    "Dubai": ["Dubai", "Deira", "Jumeirah", "Dubai Marina"],
+    "Abu Dhabi": ["Abu Dhabi", "Al Ain"],
+    "Sharjah": ["Sharjah", "Khor Fakkan"],
+    "Ajman": ["Ajman"],
+    "Ras Al Khaimah": ["Ras Al Khaimah"]
+  },
+  "KINGDOM OF SAUDI ARABIA": {
+    "Eastern Province": ["Dammam", "Al Khobar", "Dhahran", "Jubail", "Al Ahsa"],
+    "Riyadh Province": ["Riyadh", "Al Kharj"],
+    "Makkah Province": ["Jeddah", "Makkah", "Taif"],
+    "Madinah Province": ["Madinah", "Yanbu"]
+  },
+  "OMAN": {
+    "Muscat": ["Muscat", "Seeb", "Bawshar", "Mutrah"],
+    "Dhofar": ["Salalah"],
+    "Al Batinah North": ["Sohar"],
+    "Ad Dakhiliyah": ["Nizwa"]
+  },
+  "YEMEN": {
+    "Sanaa": ["Sanaa"],
+    "Aden": ["Aden"],
+    "Taiz": ["Taiz"],
+    "Hodeidah": ["Hodeidah"]
+  },
+  "KUWAIT": {
+    "Al Asimah": ["Kuwait City", "Salmiya"],
+    "Hawalli": ["Hawalli", "Jabriya"],
+    "Al Ahmadi": ["Al Ahmadi", "Fahaheel"],
+    "Al Farwaniyah": ["Al Farwaniyah"]
+  },
+  "ITALY": {
+    "Lombardy": ["Milan", "Brescia", "Bergamo"],
+    "Lazio": ["Rome", "Latina"],
+    "Veneto": ["Venice", "Verona", "Padua"],
+    "Tuscany": ["Florence", "Pisa"],
+    "Campania": ["Naples", "Salerno"]
+  },
+  "DAMMAM": {
+    "Eastern Province (KSA)": ["Dammam", "Al Khobar", "Dhahran", "Qatif"]
+  },
+  "INDIA": {
+    "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik"],
+    "Delhi NCR": ["New Delhi", "Noida", "Gurugram"],
+    "Karnataka": ["Bengaluru", "Mysuru", "Mangaluru"],
+    "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai"],
+    "Gujarat": ["Ahmedabad", "Surat", "Vadodara"],
+    "Telangana": ["Hyderabad", "Warangal"],
+    "West Bengal": ["Kolkata", "Howrah"],
+    "Kerala": ["Kochi", "Thiruvananthapuram", "Kozhikode"]
+  },
+  "PAKISTAN": {
+    "Punjab": ["Lahore", "Rawalpindi", "Faisalabad", "Multan"],
+    "Sindh": ["Karachi", "Hyderabad", "Sukkur"],
+    "Islamabad Capital Territory": ["Islamabad"],
+    "Khyber Pakhtunkhwa": ["Peshawar", "Abbottabad"]
+  },
+  "BANGLADESH": {
+    "Dhaka Division": ["Dhaka", "Gazipur", "Narayanganj"],
+    "Chattogram Division": ["Chattogram", "Cox's Bazar"],
+    "Sylhet Division": ["Sylhet"],
+    "Khulna Division": ["Khulna"]
+  },
+  "NEPAL": {
+    "Bagmati Province": ["Kathmandu", "Lalitpur", "Bhaktapur"],
+    "Gandaki Province": ["Pokhara"],
+    "Koshi Province": ["Biratnagar", "Dharan"]
+  },
+  "PHILIPPINES": {
+    "Metro Manila": ["Manila", "Quezon City", "Makati", "Taguig"],
+    "Central Visayas": ["Cebu City", "Lapu-Lapu"],
+    "Davao Region": ["Davao City"]
+  },
+  "INDONESIA": {
+    "Jakarta": ["Central Jakarta", "South Jakarta", "West Jakarta"],
+    "West Java": ["Bandung", "Bekasi", "Bogor"],
+    "East Java": ["Surabaya", "Malang"],
+    "Bali": ["Denpasar", "Kuta"]
+  },
+  "SINGAPORE": {
+    "Central Region": ["Singapore City", "Orchard", "Marina Bay"],
+    "East Region": ["Tampines", "Bedok"],
+    "West Region": ["Jurong East", "Woodlands"]
+  },
+  "AUSTRALIA": {
+    "New South Wales": ["Sydney", "Newcastle", "Wollongong"],
+    "Victoria": ["Melbourne", "Geelong"],
+    "Queensland": ["Brisbane", "Gold Coast", "Cairns"],
+    "Western Australia": ["Perth"]
+  },
+  "MALDIVES": {
+    "Male Atoll": ["Male", "Hulhumale"],
+    "Addu Atoll": ["Addu City"]
+  },
+  "SRI LANKA": {
+    "Western Province": ["Colombo", "Negombo", "Dehiwala"],
+    "Central Province": ["Kandy", "Nuwara Eliya"],
+    "Southern Province": ["Galle", "Matara"]
+  }
+};
+
 let totalCommission = 0;
+
+function initCountries() {
+  const cSel = document.getElementById("countrySel");
+  cSel.innerHTML = "";
+  Object.keys(worldData).forEach(function(country) {
+    const opt = document.createElement("option");
+    opt.value = country;
+    opt.textContent = country;
+    cSel.appendChild(opt);
+  });
+  cSel.value = "CANADA";
+  updateProvinces();
+}
+
+function updateProvinces() {
+  const country = document.getElementById("countrySel").value;
+  const pSel = document.getElementById("provinceSel");
+  pSel.innerHTML = "";
+
+  const provinces = Object.keys(worldData[country] || {});
+  provinces.forEach(function(prov) {
+    const opt = document.createElement("option");
+    opt.value = prov;
+    opt.textContent = prov;
+    pSel.appendChild(opt);
+  });
+  updateCities();
+}
+
+function updateCities() {
+  const country = document.getElementById("countrySel").value;
+  const prov = document.getElementById("provinceSel").value;
+  const citySel = document.getElementById("citySel");
+  citySel.innerHTML = "";
+
+  const cities = (worldData[country] && worldData[country][prov]) || [];
+  cities.forEach(function(city) {
+    const opt = document.createElement("option");
+    opt.value = city;
+    opt.textContent = city;
+    citySel.appendChild(opt);
+  });
+}
 
 async function fetchLiveToys() {
   const country = document.getElementById("countrySel").value;
-  const province = document.getElementById("provinceInput").value.trim();
+  const province = document.getElementById("provinceSel").value;
+  const city = document.getElementById("citySel").value;
   const postal = document.getElementById("postalInput").value.trim();
   const query = document.getElementById("queryInput").value.trim() || "LEGO Car";
   const age = document.getElementById("ageSel").value;
@@ -131,7 +318,7 @@ async function fetchLiveToys() {
 
   const status = document.getElementById("statusMsg");
   const area = document.getElementById("resultsArea");
-  const locText = [province, postal, country].filter(Boolean).join(", ");
+  const locText = [city, province, postal, country].filter(Boolean).join(", ");
   status.textContent = "Searching live online stores and Instagram video sellers for " + locText + "...";
   area.innerHTML = "";
 
@@ -139,7 +326,10 @@ async function fetchLiveToys() {
     const url = "/api/search-toys?query=" + encodeURIComponent(query) +
       "&country=" + encodeURIComponent(country) +
       "&province=" + encodeURIComponent(province) +
-      "&postal_code=" + encodeURIComponent(postal);
+      "&city=" + encodeURIComponent(city) +
+      "&postal_code=" + encodeURIComponent(postal) +
+      "&age=" + encodeURIComponent(age) +
+      "&metal=" + encodeURIComponent(metal);
 
     const res = await fetch(url);
     const data = await res.json();
@@ -150,7 +340,7 @@ async function fetchLiveToys() {
     }
 
     const allOffers = [].concat(data.instagram_offers || [], data.retail_offers || []);
-    status.textContent = "Showing " + allOffers.length + " verified online sellers deliverable to " + (data.area_label || country);
+    status.textContent = "Showing " + allOffers.length + " verified online sellers deliverable to " + (data.area_label || locText);
 
     allOffers.forEach(function(item) {
       const card = document.createElement("div");
@@ -201,16 +391,3 @@ async function fetchLiveToys() {
       area.appendChild(card);
     });
   } catch (err) {
-    status.innerHTML = "<span style='color:#dc2626;'>Connection error: " + err.message + "</span>";
-  }
-}
-
-function buyItem(seller, link, price) {
-  const commission = price * 0.10;
-  window.open(link, "_blank");
-  totalCommission += commission;
-  document.getElementById("walletAmt").textContent = totalCommission.toFixed(2);
-}
-</script>
-</body>
-</html>
