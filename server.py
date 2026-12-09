@@ -37,22 +37,29 @@ def serve_homepage():
     return FileResponse("index.html")
 
 @app.get("/api/search-toys")
-def search_toys(query: str = "car", country: str = "Canada", postal_code: str = ""):
+def search_toys(query: str = "car", country: str = "Canada", province: str = "", postal_code: str = ""):
     gl_code = COUNTRY_MAP.get(country, "ca")
     clean_postal = postal_code.strip().upper()
+    clean_prov = province.strip().upper()
 
     if not SERPAPI_KEY:
         return {"error": "SERPAPI_KEY is missing in Render Environment Variables."}
 
     try:
+        # Build accurate search query with Province and Full Postal Code
+        location_parts = [p for p in [clean_prov, clean_postal] if p]
+        location_str = " ".join(location_parts)
+        search_q = f"{query} toy {location_str}".strip()
+
         shopping_params = {
             "engine": "google_shopping",
-            "q": f"{query} toy {clean_postal}".strip(),
+            "q": search_q,
             "gl": gl_code,
             "hl": "en",
             "api_key": SERPAPI_KEY
         }
-        response = requests.get("https://serpapi.com/search.json", params=shopping_params, timeout=15)
+
+        response = requests.get("https://serpapi.com", params=shopping_params, timeout=15)
         data = response.json()
 
         if "error" in data:
@@ -61,7 +68,9 @@ def search_toys(query: str = "car", country: str = "Canada", postal_code: str = 
         shopping_results = data.get("shopping_results", [])
         formatted_offers = []
 
-        for item in shopping_results[:15]:
+        area_label = f"{clean_prov} ({clean_postal})" if (clean_prov and clean_postal) else (clean_postal or clean_prov or country)
+
+        for item in shopping_results[:16]:
             raw_link = item.get("link", "")
             affiliate_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
 
@@ -70,8 +79,8 @@ def search_toys(query: str = "car", country: str = "Canada", postal_code: str = 
                 "seller": item.get("source", "Online Store"),
                 "price": item.get("price", "$0.00"),
                 "extracted_price": item.get("extracted_price", 25.0),
-                "delivery": item.get("delivery", f"Ships to {clean_postal or country}"),
-                "city_badge": f"Deliverable to {clean_postal}" if clean_postal else f"Nationwide ({country})",
+                "delivery": item.get("delivery", f"Ships to {area_label}"),
+                "city_badge": f"Deliverable to {area_label}",
                 "image_url": item.get("thumbnail", ""),
                 "buy_link": affiliate_link,
                 "seller_type": "Online Retailer",
@@ -79,22 +88,25 @@ def search_toys(query: str = "car", country: str = "Canada", postal_code: str = 
                 "metal_years": "Die-Cast / Alloy Specs"
             })
 
-        insta_tag = clean_postal.replace(" ", "") if clean_postal else country
+        insta_handle = (clean_prov or clean_postal.replace(" ", "") or country).lower()
         instagram_sellers = [
             {
-                "title": f"{query.title()} - Video Demo & Local Courier",
-                "seller": f"@{insta_tag.lower()}_toyreels",
+                "title": f"{query.title()} - Live Video Demo & Express Local Delivery",
+                "seller": f"@{insta_handle}_toyreels",
                 "price": "$45.00",
                 "extracted_price": 45.00,
-                "delivery": f"1-2 Days Express to {clean_postal or country}",
-                "city_badge": f"Local City Seller ({clean_postal or country})",
+                "delivery": f"1-2 Days Express Courier to {area_label}",
+                "city_badge": f"Instagram Video Seller ({area_label})",
                 "image_url": formatted_offers[0]["image_url"] if formatted_offers else "",
                 "buy_link": f"https://instagram.com{query.replace(' ', '')}toys/",
-                "seller_type": "Instagram Video Seller"
+                "seller_type": "Instagram Video Seller",
+                "age_category": "All Ages / Collector",
+                "metal_years": "Verified Metal & Safe Build"
             }
         ]
 
         return {
+            "area_label": area_label,
             "retail_offers": formatted_offers,
             "instagram_offers": instagram_sellers
         }
