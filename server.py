@@ -22,29 +22,29 @@ stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "")
 # Maps all 24 countries to SerpApi-supported Google Shopping regional hubs
 COUNTRY_MAP = {
     "UNITED STATES": "us",
-    "CANADA": "ca",
-    "BRAZIL": "br",
-    "UNITED KINGDOM": "uk",
-    "GREENLAND": "dk",              # Denmark regional hub
+    "CANADA": "cad",
+    "BRAZIL": "brl",
+    "UNITED KINGDOM": "gbp",
+    "GREENLAND": "dkk",              # Denmark regional hub
     "SCOTLAND": "uk",
-    "QATAR": "ae",                  # GCC / UAE regional hub
+    "QATAR": "QR",                  # GCC / UAE regional hub
     "UNITED ARAB EMIRATES": "ae",
     "KINGDOM OF SAUDI ARABIA": "sa",
-    "OMAN": "ae",                   # GCC / UAE regional hub
-    "YEMEN": "sa",                  # GCC / Saudi regional hub
-    "KUWAIT": "ae",                 # GCC / UAE regional hub
-    "ITALY": "it",
+    "OMAN": "OMR",                   # GCC / UAE regional hub
+    "YEMEN": "YER",                  # GCC / Saudi regional hub
+    "KUWAIT": "kwd",                 # GCC / UAE regional hub
+    "ITALY": "eur",
     "DAMMAM": "sa",
-    "INDIA": "in",
-    "PAKISTAN": "in",               # South Asia regional hub
-    "BANGLADESH": "in",             # South Asia regional hub
-    "NEPAL": "in",                  # South Asia regional hub
-    "PHILIPPINES": "ph",
-    "INDONESIA": "id",
-    "SINGAPORE": "sg",
-    "AUSTRALIA": "au",
-    "MALDIVES": "in",               # South Asia regional hub
-    "SRI LANKA": "in"               # South Asia regional hub
+    "INDIA": "inr",
+    "PAKISTAN": "pkr",               # South Asia regional hub
+    "BANGLADESH": "bdt",             # South Asia regional hub
+    "NEPAL": "npr",                  # South Asia regional hub
+    "PHILIPPINES": "php",
+    "INDONESIA": "idr",
+    "SINGAPORE": "sgd",
+    "AUSTRALIA": "aud",
+    "MALDIVES": "mvr",               # South Asia regional hub
+    "SRI LANKA": "lkr"               # South Asia regional hub
 }
 
 AGE_KEYWORDS = {
