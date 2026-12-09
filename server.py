@@ -112,20 +112,23 @@ def search_toys(
         serp_endpoint = "https://serpapi.com" + "/search.json"
         display_loc = ", ".join([p for p in [clean_city, clean_prov, clean_postal, country] if p and p != "All" and p != "00000"])
 
-        shopping_params = {
+        # 1. LOCAL & IN-COUNTRY SELLERS
+        local_offers = []
+        local_params = {
             "engine": "google_shopping",
-            "q": base_q,
+            "q": f"{base_q} {clean_city}".strip(),
             "gl": cfg["gl"],
             "google_domain": cfg["domain"],
             "hl": "en",
             "api_key": SERPAPI_KEY
         }
-        response = requests.get(serp_endpoint, params=shopping_params, timeout=15)
-        data = response.json()
-        shopping_results = data.get("shopping_results", [])
+        res_local = requests.get(serp_endpoint, params=local_params, timeout=15)
+        data_local = res_local.json()
+        local_results = data_local.get("shopping_results", [])
 
-        if not shopping_results:
-            local_params = {
+        # Fallback to domestic organic stores if Google Shopping lacks local results
+        if not local_results:
+            org_params = {
                 "engine": "google",
                 "q": f"{base_q} buy online {clean_city} {country}",
                 "gl": cfg["gl"],
@@ -133,84 +136,120 @@ def search_toys(
                 "hl": "en",
                 "api_key": SERPAPI_KEY
             }
-            local_res = requests.get(serp_endpoint, params=local_params, timeout=15)
-            local_data = local_res.json()
-            organic = local_data.get("organic_results", [])
-
-            for idx, org in enumerate(organic[:12]):
+            org_res = requests.get(serp_endpoint, params=org_params, timeout=15)
+            org_data = org_res.json()
+            for idx, org in enumerate(org_data.get("organic_results", [])[:8]):
                 store_name = org.get("source") or cfg["stores"][idx % len(cfg["stores"])]
-                est_usd = 22.0 + (idx * 4.5)
+                est_usd = 20.0 + (idx * 4.0)
                 local_price_str, usd_val = format_local_price("", est_usd, cfg)
                 raw_link = org.get("link", "https://google.com")
                 aff_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
-
-                shopping_results.append({
-                    "title": org.get("title", f"{query.title()} - {country} Edition"),
-                    "source": store_name,
+                local_offers.append({
+                    "title": org.get("title", f"{query.title()} - {country} Store"),
+                    "seller": store_name,
                     "price": local_price_str,
                     "extracted_price": usd_val,
-                    "delivery": f"Local Online Delivery in {clean_city or country}",
-                    "thumbnail": org.get("thumbnail", ""),
-                    "link": aff_link
+                    "delivery": f"Local Delivery in {clean_city or country}",
+                    "city_badge": f"Local / In-Country ({clean_city or country})",
+                    "image_url": org.get("thumbnail", ""),
+                    "buy_link": aff_link,
+                    "seller_type": "Local Retailer",
+                    "age_category": age if age != "All" else "All Ages (0 to 18+)",
+                    "metal_years": metal if metal != "All" else "Educational & Safe Build"
+                })
+        else:
+            for item in local_results[:10]:
+                title = item.get("title", "Toy")
+                seller = item.get("source", "Local Store")
+                local_price_str, usd_val = format_local_price(item.get("price", ""), item.get("extracted_price", 25.0), cfg)
+                raw_link = item.get("link") or item.get("product_link") or ""
+                if raw_link.startswith("/"):
+                    raw_link = f"https://www.{cfg['domain']}" + raw_link
+                elif not raw_link.startswith("http"):
+                    safe_q = urllib.parse.quote_plus(f"{title} {seller}")
+                    raw_link = f"https://www.{cfg['domain']}" + "/search?q=" + safe_q
+                aff_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
+                local_offers.append({
+                    "title": title,
+                    "seller": seller,
+                    "price": local_price_str,
+                    "extracted_price": usd_val,
+                    "delivery": item.get("delivery", f"Domestic Shipping to {clean_city or country}"),
+                    "city_badge": f"Local / In-Country ({clean_city or country})",
+                    "image_url": item.get("thumbnail", ""),
+                    "buy_link": aff_link,
+                    "seller_type": "Local Retailer",
+                    "age_category": age if age != "All" else "All Ages (0 to 18+)",
+                    "metal_years": metal if metal != "All" else "Educational & Safe Build"
                 })
 
-        formatted_offers = []
-        for item in shopping_results[:16]:
-            title = item.get("title", "Toy")
-            raw_seller = item.get("source", "Online Store")
-            seller = raw_seller if c_upper in ["UNITED STATES", "CANADA", "UNITED KINGDOM", "SCOTLAND", "AUSTRALIA", "ITALY", "BRAZIL"] else f"{raw_seller} ({country})"
-
-            local_price_str, usd_val = format_local_price(item.get("price", ""), item.get("extracted_price", 25.0), cfg)
-
-            raw_link = item.get("link") or item.get("product_link") or ""
-            if raw_link.startswith("/"):
-                raw_link = f"https://www.{cfg['domain']}" + raw_link
-            elif not raw_link.startswith("http"):
-                safe_q = urllib.parse.quote_plus(f"{title} {seller}")
-                raw_link = f"https://www.{cfg['domain']}" + "/search?q=" + safe_q
-
-            affiliate_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
-
-            formatted_offers.append({
-                "title": title,
-                "seller": seller,
-                "price": local_price_str,
-                "extracted_price": usd_val,
-                "delivery": item.get("delivery", f"Domestic Shipping to {display_loc}"),
-                "city_badge": f"In-Country Seller - Ships to {clean_city or country}",
-                "image_url": item.get("thumbnail", ""),
-                "buy_link": affiliate_link,
-                "seller_type": "Online Retailer",
-                "age_category": age if age != "All" else "All Ages (0 to 18+)",
-                "metal_years": metal if metal != "All" else "Educational & Safe Build"
-            })
-
+        # Add Local City Instagram Video Seller to the Local Section
         insta_base = (clean_city or clean_prov or country).replace(" ", "").lower()
         clean_tag = "".join(ch for ch in query if ch.isalnum()).lower()
         insta_url = "https://instagram.com" + "/explore/tags/" + f"{clean_tag}toys/"
         insta_local_price, insta_usd = format_local_price("", 35.0, cfg)
-        first_img = formatted_offers[0]["image_url"] if formatted_offers else ""
+        first_img = local_offers[0]["image_url"] if local_offers else ""
 
-        instagram_sellers = [
-            {
-                "title": f"{query.title()} ({age if age != 'All' else 'All Ages'}) - Local Video Demo",
-                "seller": f"@{insta_base}_toyreels",
-                "price": insta_local_price,
-                "extracted_price": insta_usd,
-                "delivery": f"1-2 Days Local Express in {clean_city or country}",
-                "city_badge": f"Local Instagram Video Seller ({clean_city or country})",
-                "image_url": first_img,
-                "buy_link": insta_url,
-                "seller_type": "Instagram Video Seller",
+        local_offers.insert(0, {
+            "title": f"{query.title()} ({age if age != 'All' else 'All Ages'}) - Local Video Demo",
+            "seller": f"@{insta_base}_toyreels",
+            "price": insta_local_price,
+            "extracted_price": insta_usd,
+            "delivery": f"1-2 Days Local Express in {clean_city or country}",
+            "city_badge": f"Local Instagram Video Seller ({clean_city or country})",
+            "image_url": first_img,
+            "buy_link": insta_url,
+            "seller_type": "Instagram Video Seller",
+            "age_category": age if age != "All" else "All Ages (0 to 18+)",
+            "metal_years": metal if metal != "All" else "Verified Toy & Safe Build"
+        })
+
+        # 2. INTERNATIONAL / GLOBAL SELLERS (Separate Cross-Border Search)
+        intl_offers = []
+        intl_gl = "uk" if c_upper == "UNITED STATES" else "us"
+        intl_params = {
+            "engine": "google_shopping",
+            "q": f"{base_q} international shipping",
+            "gl": intl_gl,
+            "hl": "en",
+            "api_key": SERPAPI_KEY
+        }
+        res_intl = requests.get(serp_endpoint, params=intl_params, timeout=15)
+        data_intl = res_intl.json()
+        for item in data_intl.get("shopping_results", [])[:8]:
+            title = item.get("title", "Global Toy")
+            seller = item.get("source", "Global Store")
+            raw_price = item.get("price", "$30.00")
+            usd_val = item.get("extracted_price", 30.0)
+            local_eq, _ = format_local_price("", usd_val, cfg)
+            price_display = f"{raw_price} (~{local_eq})" if cfg["curr"] != "USD" else raw_price
+
+            raw_link = item.get("link") or item.get("product_link") or ""
+            if raw_link.startswith("/"):
+                raw_link = "https://google.com" + raw_link
+            elif not raw_link.startswith("http"):
+                safe_q = urllib.parse.quote_plus(f"{title} {seller}")
+                raw_link = "https://google.com" + "/search?tbm=shop&q=" + safe_q
+            aff_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
+
+            intl_offers.append({
+                "title": title,
+                "seller": f"{seller} (International)",
+                "price": price_display,
+                "extracted_price": usd_val,
+                "delivery": f"International Air Shipping to {country}",
+                "city_badge": f"International Seller • Ships to {country}",
+                "image_url": item.get("thumbnail", ""),
+                "buy_link": aff_link,
+                "seller_type": "International Retailer",
                 "age_category": age if age != "All" else "All Ages (0 to 18+)",
-                "metal_years": metal if metal != "All" else "Verified Toy & Safe Build"
-            }
-        ]
+                "metal_years": metal if metal != "All" else "Global Export Edition"
+            })
 
         return {
             "area_label": display_loc,
-            "retail_offers": formatted_offers,
-            "instagram_offers": instagram_sellers
+            "local_offers": local_offers,
+            "international_offers": intl_offers
         }
 
     except Exception as e:
