@@ -19,31 +19,32 @@ app.add_middleware(
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "")
 
+# Maps all 24 countries to SerpApi-supported Google Shopping regional hubs
 COUNTRY_MAP = {
     "UNITED STATES": "us",
     "CANADA": "ca",
     "BRAZIL": "br",
     "UNITED KINGDOM": "uk",
-    "GREENLAND": "gl",
+    "GREENLAND": "dk",              # Denmark regional hub
     "SCOTLAND": "uk",
-    "QATAR": "qa",
+    "QATAR": "ae",                  # GCC / UAE regional hub
     "UNITED ARAB EMIRATES": "ae",
     "KINGDOM OF SAUDI ARABIA": "sa",
-    "OMAN": "om",
-    "YEMEN": "ye",
-    "KUWAIT": "kw",
+    "OMAN": "ae",                   # GCC / UAE regional hub
+    "YEMEN": "sa",                  # GCC / Saudi regional hub
+    "KUWAIT": "ae",                 # GCC / UAE regional hub
     "ITALY": "it",
     "DAMMAM": "sa",
     "INDIA": "in",
-    "PAKISTAN": "pk",
-    "BANGLADESH": "bd",
-    "NEPAL": "np",
+    "PAKISTAN": "in",               # South Asia regional hub
+    "BANGLADESH": "in",             # South Asia regional hub
+    "NEPAL": "in",                  # South Asia regional hub
     "PHILIPPINES": "ph",
     "INDONESIA": "id",
     "SINGAPORE": "sg",
     "AUSTRALIA": "au",
-    "MALDIVES": "mv",
-    "SRI LANKA": "lk"
+    "MALDIVES": "in",               # South Asia regional hub
+    "SRI LANKA": "in"               # South Asia regional hub
 }
 
 AGE_KEYWORDS = {
@@ -72,7 +73,6 @@ class CheckoutRequest(BaseModel):
 
 @app.get("/")
 def serve_homepage():
-    # Disable browser caching so design updates appear immediately
     headers = {
         "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         "Pragma": "no-cache"
@@ -101,7 +101,9 @@ def search_toys(
         age_term = AGE_KEYWORDS.get(age, "")
         mat_term = MATERIAL_KEYWORDS.get(metal, "")
 
-        location_parts = [p for p in [clean_city, clean_prov, clean_postal] if p and p != "All"]
+        # Include city, country, and non-zero postal code in search query
+        valid_postal = clean_postal if (clean_postal and clean_postal != "00000") else ""
+        location_parts = [p for p in [clean_city, country, valid_postal] if p and p != "All"]
         location_str = " ".join(location_parts)
 
         search_q = f"{query} {age_term} {mat_term} toy {location_str}".strip()
@@ -119,13 +121,19 @@ def search_toys(
         response = requests.get(serp_endpoint, params=shopping_params, timeout=15)
         data = response.json()
 
+        # Automatic global fallback if any regional gl code fails
+        if "error" in data and "gl parameter" in data["error"]:
+            shopping_params["gl"] = "us"
+            response = requests.get(serp_endpoint, params=shopping_params, timeout=15)
+            data = response.json()
+
         if "error" in data:
             return {"error": f"SerpApi Error: {data['error']}"}
 
         shopping_results = data.get("shopping_results", [])
         formatted_offers = []
 
-        display_loc = ", ".join([p for p in [clean_city, clean_prov, clean_postal, country] if p and p != "All"])
+        display_loc = ", ".join([p for p in [clean_city, clean_prov, valid_postal, country] if p and p != "All"])
 
         for item in shopping_results[:16]:
             title = item.get("title", "Toy")
