@@ -335,10 +335,12 @@ async function fetchLiveToys() {
     const data = await res.json();
 
     if (data.error) {
-      status.innerHTML = "<span style='color:#dc2626;'>" + data.error + "</span>";
+      status.textContent = data.error;
+      status.style.color = "#dc2626";
       return;
     }
 
+    status.style.color = "#475569";
     const allOffers = [].concat(data.instagram_offers || [], data.retail_offers || []);
     status.textContent = "Showing " + allOffers.length + " verified online sellers deliverable to " + (data.area_label || locText);
 
