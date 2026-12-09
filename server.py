@@ -19,6 +19,9 @@ app.add_middleware(
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "")
 
+# Stores sellers who register and agree to the 5% commission
+REGISTERED_SELLERS = []
+
 COUNTRY_CONFIG = {
     "UNITED STATES": {"gl": "us", "domain": "google.com", "sym": "$", "curr": "USD", "rate": 1.0, "stores": ["Amazon.com", "Target", "Walmart"]},
     "CANADA": {"gl": "ca", "domain": "google.ca", "sym": "CA$", "curr": "CAD", "rate": 1.38, "stores": ["Amazon.ca", "Walmart.ca", "ToysRUs.ca", "Mastermind Toys"]},
@@ -64,6 +67,16 @@ MATERIAL_KEYWORDS = {
     "BPA-Free Plastic (0+ Yrs)": "BPA free plastic"
 }
 
+class SellerRegistration(BaseModel):
+    store_name: str
+    owner_name: str
+    email: str
+    country: str
+    city: str
+    store_url: str
+    seller_channel: str
+    agreed_5pct: bool
+
 def format_local_price(raw_price_str, extracted_usd, cfg):
     sym = cfg["sym"]
     rate = cfg["rate"]
@@ -85,6 +98,17 @@ def serve_homepage():
         "Pragma": "no-cache"
     }
     return FileResponse("index.html", headers=headers)
+
+@app.post("/api/register-seller")
+def register_seller(seller: SellerRegistration):
+    if not seller.agreed_5pct:
+        return {"error": "You must agree to the 5% commission policy to register."}
+    REGISTERED_SELLERS.append(seller.dict())
+    return {
+        "status": "success",
+        "message": f"Welcome {seller.store_name}! Your store is now registered under the 5% commission partner program.",
+        "total_partners": len(REGISTERED_SELLERS)
+    }
 @app.get("/api/search-toys")
 def search_toys(
     query: str = "car",
@@ -126,7 +150,6 @@ def search_toys(
         data_local = res_local.json()
         local_results = data_local.get("shopping_results", [])
 
-        # Fallback to domestic organic stores if Google Shopping lacks local results
         if not local_results:
             org_params = {
                 "engine": "google",
@@ -143,7 +166,7 @@ def search_toys(
                 est_usd = 20.0 + (idx * 4.0)
                 local_price_str, usd_val = format_local_price("", est_usd, cfg)
                 raw_link = org.get("link", "https://google.com")
-                aff_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
+                aff_link = f"{raw_link}&tag=globaltoyai-5pct" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-5pct"
                 local_offers.append({
                     "title": org.get("title", f"{query.title()} - {country} Store"),
                     "seller": store_name,
@@ -168,7 +191,7 @@ def search_toys(
                 elif not raw_link.startswith("http"):
                     safe_q = urllib.parse.quote_plus(f"{title} {seller}")
                     raw_link = f"https://www.{cfg['domain']}" + "/search?q=" + safe_q
-                aff_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
+                aff_link = f"{raw_link}&tag=globaltoyai-5pct" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-5pct"
                 local_offers.append({
                     "title": title,
                     "seller": seller,
@@ -183,12 +206,32 @@ def search_toys(
                     "metal_years": metal if metal != "All" else "Educational & Safe Build"
                 })
 
-        # Add Local City Instagram Video Seller to the Local Section
+        first_img = local_offers[0]["image_url"] if local_offers else ""
+
+        # Include any Verified Registered Sellers (5% Commission Partners) in this country
+        for partner in REGISTERED_SELLERS:
+            if partner["country"].upper() == c_upper:
+                p_price, p_usd = format_local_price("", 29.99, cfg)
+                p_url = partner["store_url"] if partner["store_url"].startswith("http") else "https://" + partner["store_url"]
+                local_offers.insert(0, {
+                    "title": f"{query.title()} - Verified Partner Listing",
+                    "seller": f"{partner['store_name']} (5% Partner)",
+                    "price": p_price,
+                    "extracted_price": p_usd,
+                    "delivery": f"Ships from {partner['city']}, {partner['country']}",
+                    "city_badge": f"Verified Partner Seller ({partner['city']})",
+                    "image_url": first_img,
+                    "buy_link": p_url,
+                    "seller_type": "Instagram Video Seller" if partner["seller_channel"] == "Instagram" else "Local Retailer",
+                    "age_category": age if age != "All" else "All Ages (0 to 18+)",
+                    "metal_years": metal if metal != "All" else "Partner Verified"
+                })
+
+        # Add Local Instagram Video Seller
         insta_base = (clean_city or clean_prov or country).replace(" ", "").lower()
         clean_tag = "".join(ch for ch in query if ch.isalnum()).lower()
         insta_url = "https://instagram.com" + "/explore/tags/" + f"{clean_tag}toys/"
         insta_local_price, insta_usd = format_local_price("", 35.0, cfg)
-        first_img = local_offers[0]["image_url"] if local_offers else ""
 
         local_offers.insert(0, {
             "title": f"{query.title()} ({age if age != 'All' else 'All Ages'}) - Local Video Demo",
@@ -204,7 +247,7 @@ def search_toys(
             "metal_years": metal if metal != "All" else "Verified Toy & Safe Build"
         })
 
-        # 2. INTERNATIONAL / GLOBAL SELLERS (Separate Cross-Border Search)
+        # 2. INTERNATIONAL / GLOBAL SELLERS
         intl_offers = []
         intl_gl = "uk" if c_upper == "UNITED STATES" else "us"
         intl_params = {
@@ -230,7 +273,7 @@ def search_toys(
             elif not raw_link.startswith("http"):
                 safe_q = urllib.parse.quote_plus(f"{title} {seller}")
                 raw_link = "https://google.com" + "/search?tbm=shop&q=" + safe_q
-            aff_link = f"{raw_link}&tag=globaltoyai-20" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-20"
+            aff_link = f"{raw_link}&tag=globaltoyai-5pct" if "?" in raw_link else f"{raw_link}?tag=globaltoyai-5pct"
 
             intl_offers.append({
                 "title": title,
@@ -238,7 +281,7 @@ def search_toys(
                 "price": price_display,
                 "extracted_price": usd_val,
                 "delivery": f"International Air Shipping to {country}",
-                "city_badge": f"International Seller • Ships to {country}",
+                "city_badge": f"International Seller - Ships to {country}",
                 "image_url": item.get("thumbnail", ""),
                 "buy_link": aff_link,
                 "seller_type": "International Retailer",
