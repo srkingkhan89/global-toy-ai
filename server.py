@@ -59,7 +59,7 @@ def search_toys(query: str = "car", country: str = "Canada", province: str = "",
             "api_key": SERPAPI_KEY
         }
 
-        response = requests.get("https://serpapi.com", params=shopping_params, timeout=15)
+        response = requests.get("https://serpapi.com/search.json", params=shopping_params, timeout=15)
         data = response.json()
 
         if "error" in data:
