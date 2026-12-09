@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Global AI Toy Finder - City & Worldwide</title>
+<title>Global AI Toy Finder</title>
 <style>
   body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #222; }
   .app { max-width: 1020px; margin: auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
@@ -19,7 +19,7 @@
   .badge-city { background: #d4edda; color: #155724; }
   .badge-age { background: #e2e3e5; color: #383d41; }
   .badge-insta { background: #fce4ec; color: #c2185b; }
-  .btn-buy { background: #ff9900; color: #fff; padding: 9px 15px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; text-decoration: none; font-size: 13px; }
+  .btn-buy { background: #ff9900; color: #fff; padding: 9px 15px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
   .btn-insta { background: #e1306c; color: #fff; }
 </style>
 </head>
@@ -74,7 +74,7 @@
     </div>
     <div>
       <label>Search Toy Name</label>
-      <input type="text" id="queryInput" placeholder="e.g., LEGO Technic, RC Car...">
+      <input type="text" id="queryInput" placeholder="e.g., LEGO, Hot Wheels, Drone...">
     </div>
   </div>
 
@@ -83,7 +83,6 @@
   <div id="resultsArea"></div>
 </div>
 <script>
-const BACKEND_URL = "";
 let totalCommission = 0;
 
 async function fetchLiveToys() {
@@ -99,44 +98,60 @@ async function fetchLiveToys() {
   area.innerHTML = "";
 
   try {
-    const url = `${BACKEND_URL}/api/search-toys?query=${encodeURIComponent(query)}&country=${encodeURIComponent(country)}&postal_code=${encodeURIComponent(postal)}`;
+    const url = "/api/search-toys?query=" + encodeURIComponent(query) + "&country=" + encodeURIComponent(country) + "&postal_code=" + encodeURIComponent(postal);
     const res = await fetch(url);
     const data = await res.json();
 
-    const allOffers = [...(data.instagram_offers || []), ...(data.retail_offers || [])];
-    status.textContent = `Found ${allOffers.length} online offers deliverable to ${postal || country}.`;
+    if (data.error) {
+      status.innerHTML = "<span style='color:#d9534f;'>" + data.error + "</span>";
+      return;
+    }
 
-    allOffers.forEach(item => {
+    const allOffers = [].concat(data.instagram_offers || [], data.retail_offers || []);
+    status.textContent = "Found " + allOffers.length + " online offers deliverable to " + (postal || country) + ".";
+
+    allOffers.forEach(function(item) {
       const card = document.createElement("div");
       card.className = "card";
 
       const isInsta = item.seller_type === "Instagram Video Seller";
       const badgeClass = isInsta ? "badge badge-insta" : "badge badge-city";
 
-      card.innerHTML = `
-        <div class="card-left">
-          <img class="toy-img" src="${item.image_url || 'https://placehold.co'}" alt="Toy Photo">
-          <div>
-            <strong style="font-size:16px;">${item.title}</strong><br>
-            <span style="color:#1a73e8; font-weight:bold; font-size:15px;">${item.price}</span> &nbsp;|&nbsp;
-            <strong>Seller: ${item.seller}</strong><br>
-            <span class="${badgeClass}">${item.city_badge}</span>
-            <span class="badge badge-age">Age: ${age === 'All' ? item.age_category : age}</span>
-            <span class="badge badge-age">${metal === 'All' ? item.metal_years : metal}</span>
-            <div style="font-size:12px; color:#555; margin-top:5px;">Delivery: ${item.delivery}</div>
-          </div>
-        </div>
-        <div>
-          <button type="button" class="btn-buy ${isInsta ? 'btn-insta' : ''}"
-            onclick="buyItem('${item.seller}', '${item.buy_link}', ${item.extracted_price || 30})">
-            ${isInsta ? 'Watch Video & Buy' : 'Buy on Seller Site'}
-          </button>
-        </div>
-      `;
+      const left = document.createElement("div");
+      left.className = "card-left";
+
+      const img = document.createElement("img");
+      img.className = "toy-img";
+      img.src = item.image_url || "";
+      img.alt = "Toy Photo";
+      left.appendChild(img);
+
+      const info = document.createElement("div");
+      info.innerHTML = "<strong style='font-size:16px;'>" + item.title + "</strong><br>" +
+        "<span style='color:#1a73e8; font-weight:bold; font-size:15px;'>" + item.price + "</span> | " +
+        "<strong>Seller: " + item.seller + "</strong><br>" +
+        "<span class='" + badgeClass + "'>" + item.city_badge + "</span>" +
+        "<span class='badge badge-age'>Age: " + (age === "All" ? item.age_category : age) + "</span>" +
+        "<span class='badge badge-age'>" + (metal === "All" ? item.metal_years : metal) + "</span>" +
+        "<div style='font-size:12px; color:#555; margin-top:5px;'>Delivery: " + item.delivery + "</div>";
+      left.appendChild(info);
+      card.appendChild(left);
+
+      const right = document.createElement("div");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = isInsta ? "btn-buy btn-insta" : "btn-buy";
+      btn.textContent = isInsta ? "Watch Video & Buy" : "Buy on Seller Site";
+      btn.onclick = function() {
+        buyItem(item.seller, item.buy_link, item.extracted_price || 30);
+      };
+      right.appendChild(btn);
+      card.appendChild(right);
+
       area.appendChild(card);
     });
   } catch (err) {
-    status.innerHTML = "<span style='color:#d9534f;'>Backend server is not running yet. Start <strong>uvicorn server:app --reload</strong> on your computer or deploy it to Render to load live photos and postal code stock.</span>";
+    status.innerHTML = "<span style='color:#d9534f;'>Connection error: " + err.message + "</span>";
   }
 }
 
