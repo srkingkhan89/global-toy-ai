@@ -19,7 +19,6 @@ app.add_middleware(
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "")
 
-# Google Shopping country codes for all 24 locations
 COUNTRY_MAP = {
     "UNITED STATES": "us",
     "CANADA": "ca",
@@ -55,7 +54,10 @@ AGE_KEYWORDS = {
     "18+ Years": "adult collector 18+ scale model"
 }
 
-METAL_KEYWORDS = {
+MATERIAL_KEYWORDS = {
+    "Educational Toys": "educational STEM learning",
+    "Baby Toys": "baby infant sensory safe",
+    "Mind Testing Toys": "brain teaser puzzle logic IQ",
     "Die-Cast Metal (3+ Yrs)": "die-cast metal",
     "Stainless Steel (8+ Yrs)": "stainless steel metal construction",
     "Collector Alloy (18+ Yrs)": "diecast alloy collector metal",
@@ -70,7 +72,12 @@ class CheckoutRequest(BaseModel):
 
 @app.get("/")
 def serve_homepage():
-    return FileResponse("index.html")
+    # Disable browser caching so design updates appear immediately
+    headers = {
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+        "Pragma": "no-cache"
+    }
+    return FileResponse("index.html", headers=headers)
 
 @app.get("/api/search-toys")
 def search_toys(
@@ -92,12 +99,12 @@ def search_toys(
 
     try:
         age_term = AGE_KEYWORDS.get(age, "")
-        metal_term = METAL_KEYWORDS.get(metal, "")
+        mat_term = MATERIAL_KEYWORDS.get(metal, "")
 
         location_parts = [p for p in [clean_city, clean_prov, clean_postal] if p and p != "All"]
         location_str = " ".join(location_parts)
 
-        search_q = f"{query} {age_term} {metal_term} toy {location_str}".strip()
+        search_q = f"{query} {age_term} {mat_term} toy {location_str}".strip()
         search_q = " ".join(search_q.split())
 
         serp_endpoint = "https://serpapi.com" + "/search.json"
@@ -144,7 +151,7 @@ def search_toys(
                 "buy_link": affiliate_link,
                 "seller_type": "Online Retailer",
                 "age_category": age if age != "All" else "All Ages (0 to 18+)",
-                "metal_years": metal if metal != "All" else "Standard / Mixed Build"
+                "metal_years": metal if metal != "All" else "Educational & Safe Build"
             })
 
         insta_base = (clean_city or clean_prov or country).replace(" ", "").lower()
@@ -163,7 +170,7 @@ def search_toys(
                 "buy_link": insta_url,
                 "seller_type": "Instagram Video Seller",
                 "age_category": age if age != "All" else "All Ages (0 to 18+)",
-                "metal_years": metal if metal != "All" else "Verified Metal & Safe Build"
+                "metal_years": metal if metal != "All" else "Verified Toy & Safe Build"
             }
         ]
 
