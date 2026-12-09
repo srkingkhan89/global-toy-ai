@@ -147,7 +147,7 @@ def health_check():
 def register_seller(seller: SellerRegistration):
     if not seller.agreed_5pct:
         return JSONResponse(status_code=400, content={"error": "You must agree to the 5% commission policy to register."})
-    REGISTERED_SELLERS.append(seller.model_dump())
+    REGISTERED_SELLERS.append(seller.dict())
     save_sellers(REGISTERED_SELLERS)
     return {
         "status": "success",
@@ -181,7 +181,7 @@ def search_toys(
         mat_term = MATERIAL_KEYWORDS.get(metal, "")
         base_q = " ".join(f"{clean_query} {age_term} {mat_term} toy".split())
 
-        serp_endpoint = "https://serpapi.com"
+        serp_endpoint = "https://serpapi.com/search.json"
         display_loc = ", ".join([p for p in [clean_city, clean_prov, clean_postal, country] if p and p != "All" and p != "00000"])
 
         local_offers = []
@@ -276,7 +276,7 @@ local_offers.insert(0, {
 })
 insta_base = (clean_city or clean_prov or country).replace(" ", "").lower()
 clean_tag = "".join(ch for ch in clean_query if ch.isalnum()).lower() or "kids"
-insta_url = f"instagram.com{clean_tag}toys/"
+insta_url = f"https://instagram.com/explore/tags/{clean_tag}toys/"
 insta_local_price, insta_usd = format_local_price("", 35.0, cfg)
 local_offers.insert(0, {
 "title": f"{clean_query.title()} ({age if age != 'All' else 'All Ages'}) - Local Video Demo",
@@ -311,7 +311,7 @@ local_eq, _ = format_local_price("", usd_val, cfg)
 price_display = f"{raw_price} (~{local_eq})" if cfg["curr"] != "USD" else raw_price
 raw_link = item.get("link") or item.get("product_link") or ""
 if raw_link.startswith("/"):
-raw_link = f"google.com{raw_link}"
+raw_link = f"https://google.com{raw_link}"
 elif not raw_link.startswith("http"):
 safe_q = urllib.parse.quote_plus(f"{title} {seller}")
 raw_link = f"google.com{safe_q}"
