@@ -120,7 +120,7 @@
       </div>
     </div>
 
-    <div class="panel-section-title">2. Toy Age, Category / Material & Search</div>
+    <div class="panel-section-title">2. Toy Age, Category / Material & 5,000+ Toy Dictionary Search</div>
     <div class="grid-row">
       <div class="field">
         <label>Age Category (Up to 18+)</label>
@@ -147,8 +147,9 @@
         </select>
       </div>
       <div class="field search-box-big">
-        <label>Toy Name or Brand</label>
-        <input type="text" id="queryInput" placeholder="Search LEGO, Puzzle, Baby Toy, RC Car...">
+        <label>Toy Name or Brand (5,000+ Auto-Suggestions)</label>
+        <input type="text" id="queryInput" list="toySuggestions" placeholder="Type 2+ letters (e.g., Wooden Dinosaur, STEM, Robot)...">
+        <datalist id="toySuggestions"></datalist>
       </div>
     </div>
 
@@ -320,8 +321,107 @@ const worldData = {
     "Southern Province": { "Galle": "80000", "Matara": "81000" }
   }
 };
+const toyModifiers = [
+  "Wooden", "Magnetic", "Plush", "Remote Control", "Interactive", "Mini",
+  "Giant", "Electronic", "Educational", "Montessori", "Sensory", "Inflatable",
+  "Glow in the Dark", "Solar Powered", "Die-Cast", "Collectible", "Vintage",
+  "Musical", "Talking", "Light-Up", "Waterproof", "Foam", "Silicone",
+  "Foldable", "Portable", "3D", "DIY", "STEM", "Coding", "Robotic",
+  "Wind-Up", "Pull-Back", "Friction Powered", "Battery Operated", "Rechargeable",
+  "Pocket", "Travel", "Deluxe", "Junior", "Pro", "Classic", "Retro",
+  "Color Changing", "Soft", "Squishy", "Stretchy", "Bouncy", "Floating",
+  "Stacking", "Nesting", "Sorting", "Building", "Transforming", "Articulated",
+  "Singing", "Dancing", "Walking", "Flying", "Racing"
+];
+
+const toyThemes = [
+  "Dinosaur", "Space", "Unicorn", "Princess", "Superhero", "Pirate",
+  "Farm", "Jungle", "Ocean", "Safari", "Arctic", "Construction",
+  "Police", "Firefighter", "Doctor", "Kitchen", "Grocery", "Castle",
+  "Dragon", "Robot", "Alien", "Monster", "Mermaid", "Fairy",
+  "Train", "Race Car", "Airplane", "Helicopter", "Rocket", "Submarine",
+  "Puppy", "Kitten", "Bear", "Bunny", "Shark", "Whale", "Butterfly",
+  "Ninja", "Knight", "Wizard", "Astronaut", "Explorer", "Scientist"
+];
+
+const baseToyNouns = [
+  "Blocks", "Puzzle", "Action Figure", "Doll", "Dollhouse", "Playset",
+  "Car", "Truck", "Train Set", "Rattle", "Teether", "Ball",
+  "Board Game", "Card Game", "Dice Game", "Memory Game", "Trivia Game",
+  "Building Set", "Marble Run", "Dominoes", "Chess Set", "Checkers Set",
+  "Yo-Yo", "Spinning Top", "Kaleidoscope", "Slime Kit", "Craft Kit",
+  "Paint Set", "Clay Set", "Bead Kit", "Origami Kit", "Science Kit",
+  "Microscope", "Telescope", "Binoculars", "Walkie Talkies", "Drone",
+  "Scooter", "Balance Bike", "Tricycle", "Skateboard", "Pogo Stick",
+  "Jump Rope", "Hula Hoop", "Frisbee", "Kite", "Water Blaster",
+  "Bubble Maker", "Sand Toys", "Bath Toys", "Puppet", "Marionette",
+  "Xylophone", "Drum Set", "Keyboard", "Guitar", "Microphone",
+  "Cash Register", "Tool Bench", "Tea Set", "Cooking Set", "Costume",
+  "Mask", "Wand", "Sword", "Shield", "Blaster", "Target Game",
+  "Ring Toss", "Bowling Set", "Golf Set", "Basketball Hoop", "Soccer Goal",
+  "Fidget Spinner", "Fidget Cube", "Stress Ball", "Pop Tube",
+  "Magic Set", "Juggling Balls", "Rubik's Cube", "Brain Teaser", "Model Kit"
+];
+
+let toyDictionary5000 = [];
 let totalCommission = 0;
 
+function buildToyDictionary() {
+  const comboSet = new Set();
+
+  for (let m = 0; m < toyModifiers.length; m++) {
+    for (let b = 0; b < baseToyNouns.length; b++) {
+      comboSet.add(toyModifiers[m] + " " + baseToyNouns[b]);
+      if (comboSet.size >= 5000) break;
+    }
+    if (comboSet.size >= 5000) break;
+  }
+
+  if (comboSet.size < 5000) {
+    for (let m = 0; m < 25; m++) {
+      for (let t = 0; t < toyThemes.length; t++) {
+        for (let b = 0; b < 40; b++) {
+          comboSet.add(toyModifiers[m] + " " + toyThemes[t] + " " + baseToyNouns[b]);
+          if (comboSet.size >= 5000) break;
+        }
+        if (comboSet.size >= 5000) break;
+      }
+      if (comboSet.size >= 5000) break;
+    }
+  }
+
+  toyDictionary5000 = Array.from(comboSet).sort();
+
+  const inputBox = document.getElementById("queryInput");
+  const dataList = document.getElementById("toySuggestions");
+
+  inputBox.addEventListener("input", function() {
+    const val = inputBox.value.trim().toLowerCase();
+    dataList.innerHTML = "";
+    if (val.length < 2) return;
+
+    const exactStarts = [];
+    const closeContains = [];
+
+    for (let i = 0; i < toyDictionary5000.length; i++) {
+      const name = toyDictionary5000[i];
+      const lower = name.toLowerCase();
+      if (lower.startsWith(val)) {
+        exactStarts.push(name);
+      } else if (lower.includes(val)) {
+        closeContains.push(name);
+      }
+      if (exactStarts.length + closeContains.length >= 25) break;
+    }
+
+    const bestMatches = exactStarts.concat(closeContains).slice(0, 15);
+    bestMatches.forEach(function(match) {
+      const option = document.createElement("option");
+      option.value = match;
+      dataList.appendChild(option);
+    });
+  });
+}
 function initCountries() {
   const cSel = document.getElementById("countrySel");
   cSel.innerHTML = "";
@@ -503,7 +603,10 @@ function buyItem(seller, link, price) {
   document.getElementById("walletAmt").textContent = totalCommission.toFixed(2);
 }
 
-window.onload = initCountries;
+window.onload = function() {
+  initCountries();
+  buildToyDictionary();
+};
 </script>
 </body>
 </html>
