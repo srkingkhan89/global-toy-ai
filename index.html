@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Global AI Toy Finder - City & Worldwide</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #222; }
+  .app { max-width: 1020px; margin: auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+  h1 { color: #1a73e8; margin: 0 0 5px 0; }
+  .wallet { background: #e8f0fe; border-left: 5px solid #1a73e8; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin: 15px 0 20px 0; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 15px; }
+  label { font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px; color: #555; }
+  select, input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+  .btn-primary { background: #1a73e8; color: #fff; padding: 12px 24px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; margin-bottom: 20px; }
+  .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-bottom: 14px; background: #fafafa; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .card-left { display: flex; gap: 16px; align-items: center; flex: 1; min-width: 280px; }
+  .toy-img { width: 95px; height: 95px; border-radius: 8px; object-fit: contain; background: #fff; border: 1px solid #ddd; padding: 4px; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-right: 6px; margin-top: 5px; }
+  .badge-city { background: #d4edda; color: #155724; }
+  .badge-age { background: #e2e3e5; color: #383d41; }
+  .badge-insta { background: #fce4ec; color: #c2185b; }
+  .btn-buy { background: #ff9900; color: #fff; padding: 9px 15px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; text-decoration: none; font-size: 13px; }
+  .btn-insta { background: #e1306c; color: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Global AI Toy Finder</h1>
+  <div style="color:#666; font-size:14px;">City-Level Postal Stock • Real Toy Photos • Online Retail & Instagram Video Sellers</div>
+
+  <div class="wallet">
+    <div>
+      <strong>Owner Commission Wallet (10% Affiliate & Split Rate)</strong><br>
+      <span style="font-size:12px; color:#555;">Tracks 10% commission earned after purchaser completes checkout.</span>
+    </div>
+    <div style="font-size:24px; font-weight:bold; color:#1a73e8;">$<span id="walletAmt">0.00</span> USD</div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <label>Country</label>
+      <select id="countrySel">
+        <option value="Canada">Canada</option>
+        <option value="USA">USA</option>
+        <option value="UK">United Kingdom</option>
+        <option value="India">India</option>
+        <option value="Germany">Germany</option>
+      </select>
+    </div>
+    <div>
+      <label>City Postal / ZIP Code</label>
+      <input type="text" id="postalInput" placeholder="e.g., N2M 1A1 or 10001">
+    </div>
+    <div>
+      <label>Age Category (Up to 18+)</label>
+      <select id="ageSel">
+        <option value="All">All Ages (0 to 18+)</option>
+        <option value="0-3 Years">0 - 3 Years</option>
+        <option value="4-7 Years">4 - 7 Years</option>
+        <option value="8-12 Years">8 - 12 Years</option>
+        <option value="13-17 Years">13 - 17 Years</option>
+        <option value="18+ Years">18+ Years (Final Age)</option>
+      </select>
+    </div>
+    <div>
+      <label>Metal / Material Years</label>
+      <select id="metalSel">
+        <option value="All">All Materials</option>
+        <option value="Die-Cast Metal (3+ Yrs)">Die-Cast Metal (3+ Yrs)</option>
+        <option value="Stainless Steel (8+ Yrs)">Stainless Steel (8+ Yrs)</option>
+        <option value="Collector Alloy (18+ Yrs)">Collector Alloy (18+ Yrs)</option>
+        <option value="BPA-Free Plastic (0+ Yrs)">BPA-Free Plastic (0+ Yrs)</option>
+      </select>
+    </div>
+    <div>
+      <label>Search Toy Name</label>
+      <input type="text" id="queryInput" placeholder="e.g., LEGO Technic, RC Car...">
+    </div>
+  </div>
+
+  <button type="button" class="btn-primary" onclick="fetchLiveToys()">Search City & Worldwide Sellers</button>
+  <div id="statusMsg" style="font-size:13px; color:#555; margin-bottom:15px;"></div>
+  <div id="resultsArea"></div>
+</div>
+<script>
+const BACKEND_URL = "http://127.0.0.1:8000";
+let totalCommission = 0;
+
+async function fetchLiveToys() {
+  const country = document.getElementById("countrySel").value;
+  const postal = document.getElementById("postalInput").value.trim();
+  const query = document.getElementById("queryInput").value.trim() || "LEGO Car";
+  const age = document.getElementById("ageSel").value;
+  const metal = document.getElementById("metalSel").value;
+
+  const status = document.getElementById("statusMsg");
+  const area = document.getElementById("resultsArea");
+  status.textContent = "Searching live online stores and Instagram video sellers for " + (postal || country) + "...";
+  area.innerHTML = "";
+
+  try {
+    const url = `${BACKEND_URL}/api/search-toys?query=${encodeURIComponent(query)}&country=${encodeURIComponent(country)}&postal_code=${encodeURIComponent(postal)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    const allOffers = [...(data.instagram_offers || []), ...(data.retail_offers || [])];
+    status.textContent = `Found ${allOffers.length} online offers deliverable to ${postal || country}.`;
+
+    allOffers.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const isInsta = item.seller_type === "Instagram Video Seller";
+      const badgeClass = isInsta ? "badge badge-insta" : "badge badge-city";
+
+      card.innerHTML = `
+        <div class="card-left">
+          <img class="toy-img" src="${item.image_url || 'https://placehold.co'}" alt="Toy Photo">
+          <div>
+            <strong style="font-size:16px;">${item.title}</strong><br>
+            <span style="color:#1a73e8; font-weight:bold; font-size:15px;">${item.price}</span> &nbsp;|&nbsp;
+            <strong>Seller: ${item.seller}</strong><br>
+            <span class="${badgeClass}">${item.city_badge}</span>
+            <span class="badge badge-age">Age: ${age === 'All' ? item.age_category : age}</span>
+            <span class="badge badge-age">${metal === 'All' ? item.metal_years : metal}</span>
+            <div style="font-size:12px; color:#555; margin-top:5px;">Delivery: ${item.delivery}</div>
+          </div>
+        </div>
+        <div>
+          <button type="button" class="btn-buy ${isInsta ? 'btn-insta' : ''}"
+            onclick="buyItem('${item.seller}', '${item.buy_link}', ${item.extracted_price || 30})">
+            ${isInsta ? 'Watch Video & Buy' : 'Buy on Seller Site'}
+          </button>
+        </div>
+      `;
+      area.appendChild(card);
+    });
+  } catch (err) {
+    status.innerHTML = "<span style='color:#d9534f;'>Backend server is not running yet. Start <strong>uvicorn server:app --reload</strong> on your computer or deploy it to Render to load live photos and postal code stock.</span>";
+  }
+}
+
+function buyItem(seller, link, price) {
+  const commission = price * 0.10;
+  window.open(link, "_blank");
+  totalCommission += commission;
+  document.getElementById("walletAmt").textContent = totalCommission.toFixed(2);
+}
+</script>
+</body>
+</html>
