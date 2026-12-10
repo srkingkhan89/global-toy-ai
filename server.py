@@ -2,7 +2,7 @@ import os, re, secrets, hashlib, logging
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Optional
+from typing import Optional, List
 
 import requests
 from fastapi import FastAPI, Header, HTTPException, Query
@@ -37,6 +37,18 @@ class Seller(Base):
     store_url = Column(String(500), nullable=False)
     seller_channel = Column(String(40), nullable=False)
     agreed_5pct = Column(Boolean, nullable=False)
+    status = Column(String(24), nullable=False, default="pending_review")
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class SellerToy(Base):
+    __tablename__ = "seller_toys"
+    id = Column(Integer, primary_key=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    title = Column(String(200), nullable=False)
+    price = Column(Numeric(14, 2), nullable=False)
+    currency = Column(String(3), nullable=False)
+    image_url = Column(String(1000), default="")
+    product_url = Column(String(1000), nullable=False)
     status = Column(String(24), nullable=False, default="pending_review")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
@@ -134,17 +146,23 @@ def location_cities(country: str, state: str = Query(..., min_length=1, max_leng
 AGE_KEYWORDS = {"0-3 Years":"baby toddler 0-3 years", "4-7 Years":"kids 4-7 years", "8-12 Years":"kids 8-12 years", "13-17 Years":"teen 13-17 years", "18+ Years":"adult collector 18+"}
 MATERIAL_KEYWORDS = {"Educational Toys":"educational STEM learning", "Baby Toys":"baby infant sensory", "Mind Testing Toys":"brain teaser puzzle logic", "Die-Cast Metal (3+ Yrs)":"die-cast metal", "Stainless Steel (8+ Yrs)":"stainless steel", "Collector Alloy (18+ Yrs)":"collector alloy", "BPA-Free Plastic (0+ Yrs)":"BPA-free plastic"}
 
+class SellerToySubmission(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    price: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+    currency: str = Field(min_length=3, max_length=3)
+    image_url: str = Field(default="", max_length=1000)
+    product_url: str = Field(min_length=8, max_length=1000)
+
 class SellerRegistration(BaseModel):
     store_name: str = Field(min_length=2, max_length=160)
     owner_name: str = Field(min_length=2, max_length=160)
     email: str = Field(min_length=5, max_length=254)
     country: str = Field(min_length=2, max_length=100)
+    province: str = Field(min_length=1, max_length=100)
     city: str = Field(min_length=1, max_length=100)
-    province: str = Field(default="", max_length=100)
-    postal_code: str = Field(default="", max_length=32)
+    postal_code: str = Field(min_length=2, max_length=32)
     store_url: str = Field(min_length=8, max_length=500)
-    seller_channel: str = Field(default="Online Website", max_length=40)
-    agreed_5pct: bool
+    toys: List[SellerToySubmission] = Field(min_length=1, max_length=50)
 
 class SaleRecord(BaseModel):
     provider_reference: str = Field(min_length=4, max_length=160)
@@ -182,22 +200,30 @@ def homepage():
 
 @app.post("/api/register-seller")
 def register_seller(payload: SellerRegistration):
-    if not payload.agreed_5pct:
-        raise HTTPException(400, "You must agree to the 5% commission policy.")
     if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", payload.email):
         raise HTTPException(422, "Enter a valid email address.")
     if not valid_store_url(payload.store_url):
-        raise HTTPException(422, "Store URL must start with https:// or http://.")
-    if payload.seller_channel not in {"Online Website", "Instagram"}:
-        raise HTTPException(422, "Unsupported seller channel.")
+        raise HTTPException(422, "Store website must start with https:// or http://.")
+    for toy in payload.toys:
+        if not valid_store_url(toy.product_url):
+            raise HTTPException(422, "Every toy must have a valid product website link.")
+        if toy.image_url and not valid_store_url(toy.image_url):
+            raise HTTPException(422, "Toy image links must start with https:// or http://.")
+        if not re.match(r"^[A-Z]{3}$", toy.currency.upper()):
+            raise HTTPException(422, "Toy currency must be a three-letter currency code.")
     db = SessionLocal()
     try:
-        seller_data = payload.model_dump()
-        seller_data["email"] = payload.email.lower()
-        seller_data["status"] = "pending_review"
-        seller = Seller(**seller_data)
-        db.add(seller); db.commit(); db.refresh(seller)
-        return {"status":"pending_review", "message":"Your application has been received and is pending review. Your store will not appear in search until approved.", "seller_id":seller.id}
+        seller = Seller(store_name=payload.store_name, owner_name=payload.owner_name,
+            email=payload.email.lower(), country=payload.country, province=payload.province,
+            city=payload.city, postal_code=payload.postal_code, store_url=payload.store_url,
+            seller_channel="Online Website", agreed_5pct=False, status="pending_review")
+        db.add(seller); db.flush()
+        for item in payload.toys:
+            db.add(SellerToy(seller_id=seller.id, title=item.title, price=item.price,
+                currency=item.currency.upper(), image_url=item.image_url, product_url=item.product_url,
+                status="pending_review"))
+        db.commit(); db.refresh(seller)
+        return {"status":"pending_review", "message":"Your seller profile and toy listings have been submitted for review. They will appear in toy search after approval.", "seller_id":seller.id, "toys_submitted":len(payload.toys)}
     except IntegrityError:
         db.rollback(); raise HTTPException(409, "A seller account with this email already exists.")
     finally:
@@ -205,12 +231,8 @@ def register_seller(payload: SellerRegistration):
 
 @app.get("/api/search-toys")
 def search_toys(query: str = Query(..., min_length=2, max_length=120), country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "", age: str = "All", metal: str = "All"):
-    if not SERPAPI_KEY:
-        raise HTTPException(503, "Product search is not configured. Add SERPAPI_KEY in your Render environment variables, then redeploy.")
     country_key = country.strip().upper()
     local_cfg = COUNTRY_SEARCH.get(country_key)
-    if not local_cfg:
-        raise HTTPException(422, f"Search market is not configured for {country}. Please choose another country.")
     terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, "")]
     base_query = " ".join(x for x in terms if x)
     endpoint = "https://serpapi.com/search.json"
@@ -225,15 +247,14 @@ def search_toys(query: str = Query(..., min_length=2, max_length=120), country: 
         "re", "ro", "ru", "pm", "sa", "sg", "sk", "za", "gs", "es", "se", "ch",
         "tw", "th", "tk", "tr", "tc", "ua", "ae", "uk", "gb", "us", "vn", "vg", "wf"
     }
-    if local_cfg[0] not in supported_gl:
-        raise HTTPException(422, f"Google Shopping does not currently support the {country} market. Please choose a supported country.")
-
-    markets = [(country_key, local_cfg, "local")]
-    seen = {local_cfg[0]}
-    for name, cfg in COUNTRY_SEARCH.items():
-        if cfg[0] in supported_gl and cfg[0] not in seen:
-            markets.append((name, cfg, "international"))
-            seen.add(cfg[0])
+    markets = []
+    if SERPAPI_KEY and local_cfg and local_cfg[0] in supported_gl:
+        markets = [(country_key, local_cfg, "local")]
+        seen = {local_cfg[0]}
+        for name, cfg in COUNTRY_SEARCH.items():
+            if cfg[0] in supported_gl and cfg[0] not in seen:
+                markets.append((name, cfg, "international"))
+                seen.add(cfg[0])
 
     local, international, failed_markets = [], [], []
     def search_market(market):
@@ -264,19 +285,47 @@ def search_toys(query: str = Query(..., min_length=2, max_length=120), country: 
         except (requests.RequestException, ValueError, TypeError) as exc:
             return market_name, bucket, [], str(exc)
 
-    # Parallel lookups; failed overseas markets are skipped, not fatal to the search.
-    with ThreadPoolExecutor(max_workers=10) as pool:
-        for market_name, bucket, found, error in pool.map(search_market, markets):
-            if error:
-                failed_markets.append(market_name)
-                logger.warning("Shopping search failed for market %s: %s", market_name, error)
+    # Parallel retailer lookups; unavailable markets are skipped without affecting seller listings.
+    if markets:
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for market_name, bucket, found, error in pool.map(search_market, markets):
+                if error:
+                    failed_markets.append(market_name)
+                    logger.warning("Shopping search failed for market %s: %s", market_name, error)
+                    continue
+                (local if bucket == "local" else international).extend(found)
+
+    # Approved seller products are merged into the same toy result sections.
+    db = SessionLocal()
+    try:
+        seller_rows = db.execute(select(Seller, SellerToy).join(SellerToy, SellerToy.seller_id == Seller.id).where(
+            Seller.status == "approved", SellerToy.status == "approved")).all()
+        query_terms = [part for part in re.findall(r"[a-z0-9]+", query.lower()) if len(part) > 1]
+        for seller, toy in seller_rows:
+            title_lower = toy.title.lower()
+            if query_terms and not all(term in title_lower for term in query_terms):
                 continue
-            (local if bucket == "local" else international).extend(found)
+            bucket = "local" if seller.country.strip().upper() == country_key else "international"
+            listing = {"title":toy.title, "seller":seller.store_name,
+                "price":f"{toy.price} {toy.currency}", "extracted_price":float(toy.price),
+                "currency":toy.currency, "market":seller.country,
+                "delivery":f"Seller location: {seller.city}, {seller.province}, {seller.country}. Contact seller to confirm shipping.",
+                "city_badge":f"Registered seller · {seller.city}, {seller.province}",
+                "image_url":toy.image_url or "", "buy_link":toy.product_url,
+                "seller_type":"Registered Seller", "age_category":age, "metal_years":metal,
+                "seller_id":seller.id, "store_website":seller.store_url}
+            (local if bucket == "local" else international).append(listing)
+    finally:
+        db.close()
 
     available_countries = sorted({item["market"] for item in international})
-    note = "International country choices are shown only when that country's shopping search returned matching priced listings. Prices remain in the retailer's displayed currency; shipping and final landed cost must be confirmed with the retailer."
+    note = "Approved seller toy listings are included with retailer offers. Seller prices are shown in the seller's selected currency; contact the seller to confirm delivery and final cost. Retailer shipping is not verified."
+    if not SERPAPI_KEY:
+        note = "Showing approved registered-seller toy listings. Live retailer search is not configured yet; add SERPAPI_KEY to enable retailer offers."
     if failed_markets:
         note += f" Some international markets were temporarily unavailable ({len(failed_markets)} skipped); successful country results are still shown."
+    if SERPAPI_KEY and local_cfg and local_cfg[0] not in supported_gl:
+        note += f" Live retailer search is not supported for {country}; approved seller listings can still appear."
     if not local and not international:
         empty_note = "No matching priced listings were returned. Try a broader toy name."
         if failed_markets:
@@ -299,8 +348,11 @@ def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_ke
         if not seller:
             raise HTTPException(404, "Seller not found.")
         seller.status = payload.status
+        toy_rows = db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id)).all()
+        for toy in toy_rows:
+            toy.status = "approved" if payload.status == "approved" else payload.status
         db.commit()
-        return {"seller_id": seller.id, "status": seller.status}
+        return {"seller_id": seller.id, "status": seller.status, "toy_listings_updated": len(toy_rows)}
     finally:
         db.close()
 
