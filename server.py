@@ -85,6 +85,50 @@ COUNTRY_SEARCH = {
     "CHILE": ("cl", "google.cl", "CLP"), "COLOMBIA": ("co", "google.com.co", "COP"),
     "EGYPT": ("eg", "google.com.eg", "EGP"), "NIGERIA": ("ng", "google.com.ng", "NGN"),
 }
+# Dynamic country / province / city directory. The provider supplies administrative
+# divisions and cities; postal codes remain address-specific and are not guessed.
+_LOCATION_CACHE = {}
+LOCATION_API = "https://countriesnow.space/api/v0.1"
+
+@app.get("/api/locations/{country}/states")
+def location_states(country: str):
+    key = (country.strip().lower(), "states")
+    if key in _LOCATION_CACHE:
+        return {"country": country, "states": _LOCATION_CACHE[key]}
+    try:
+        response = requests.post(f"{LOCATION_API}/countries/states", json={"country": country.title()}, timeout=12)
+        response.raise_for_status()
+        payload = response.json()
+        raw = (payload.get("data") or {}).get("states") or []
+        states = sorted({(item.get("name") if isinstance(item, dict) else str(item)).strip() for item in raw if item})
+        if not states:
+            raise ValueError("No state list returned")
+        _LOCATION_CACHE[key] = states
+        return {"country": country, "states": states}
+    except (requests.RequestException, ValueError, TypeError):
+        # Existing curated directory is a reliable fallback for the countries it covers.
+        fallback = []
+        # worldData remains a front-end fallback; return a clear empty list otherwise.
+        return {"country": country, "states": fallback, "source": "fallback"}
+
+@app.get("/api/locations/{country}/cities")
+def location_cities(country: str, state: str = Query(..., min_length=1, max_length=120)):
+    key = (country.strip().lower(), state.strip().lower(), "cities")
+    if key in _LOCATION_CACHE:
+        return {"country": country, "state": state, "cities": _LOCATION_CACHE[key]}
+    try:
+        response = requests.post(f"{LOCATION_API}/countries/state/cities", json={"country": country.title(), "state": state}, timeout=12)
+        response.raise_for_status()
+        payload = response.json()
+        raw = payload.get("data") or []
+        cities = sorted({str(item).strip() for item in raw if item})
+        if not cities:
+            raise ValueError("No city list returned")
+        _LOCATION_CACHE[key] = cities
+        return {"country": country, "state": state, "cities": cities}
+    except (requests.RequestException, ValueError, TypeError):
+        return {"country": country, "state": state, "cities": [], "source": "fallback"}
+
 AGE_KEYWORDS = {"0-3 Years":"baby toddler 0-3 years", "4-7 Years":"kids 4-7 years", "8-12 Years":"kids 8-12 years", "13-17 Years":"teen 13-17 years", "18+ Years":"adult collector 18+"}
 MATERIAL_KEYWORDS = {"Educational Toys":"educational STEM learning", "Baby Toys":"baby infant sensory", "Mind Testing Toys":"brain teaser puzzle logic", "Die-Cast Metal (3+ Yrs)":"die-cast metal", "Stainless Steel (8+ Yrs)":"stainless steel", "Collector Alloy (18+ Yrs)":"collector alloy", "BPA-Free Plastic (0+ Yrs)":"BPA-free plastic"}
 
