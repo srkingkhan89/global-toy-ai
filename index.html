@@ -7,19 +7,19 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-    background-color: #efe0d1;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%236d4c41' fill-opacity='0.18'%3E%3Crect x='20' y='22' width='36' height='36' rx='7'/%3E%3Ctext x='38' y='46' font-family='Arial' font-size='20' font-weight='bold' fill='%23efe0d1' text-anchor='middle'%3EA%3C/text%3E%3Ccircle cx='155' cy='45' r='18'/%3E%3Ccircle cx='138' cy='28' r='7'/%3E%3Ccircle cx='172' cy='28' r='7'/%3E%3Cpolygon points='45,140 68,178 22,178'/%3E%3Crect x='132' y='142' width='48' height='22' rx='8'/%3E%3Ccircle cx='144' cy='168' r='7'/%3E%3Ccircle cx='168' cy='168' r='7'/%3E%3Cpath d='M95 92 L106 92 L106 81 L117 81 L117 92 L128 92 L128 103 L117 103 L117 114 L106 114 L106 103 L95 103 Z'/%3E%3C/g%3E%3C/svg%3E");
-    background-repeat: repeat;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-color: #f4f7fb;
+    background-image: radial-gradient(circle at 10% 10%, #e8f0ff 0, transparent 28%), radial-gradient(circle at 90% 0%, #e9fbf5 0, transparent 25%);
+    background-repeat: no-repeat;
     color: #3e2723;
     line-height: 1.5;
   }
   .navbar {
-    background: #3e2723; color: #fff; padding: 12px 24px;
+    background: #101828; color: #fff; padding: 12px 24px;
     display: flex; justify-content: space-between; align-items: center;
     position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
   }
-  .brand-logo { font-size: 18px; font-weight: 800; color: #ffe082; cursor: pointer; }
+  .brand-logo { font-size: 18px; font-weight: 800; color: #a7f3d0; cursor: pointer; }
   .nav-actions { display: flex; gap: 12px; align-items: center; }
   .btn-seller-reg {
     background: #f59e0b; color: #fff; border: none; padding: 8px 16px;
@@ -43,7 +43,7 @@
   .dropdown-content a:hover { background: #f5ebe0; }
   .show-menu { display: block; }
   .hero {
-    background: linear-gradient(135deg, #4e342e 0%, #6d4c41 55%, #8d6e63 100%);
+    background: linear-gradient(120deg, #101828 0%, #174b70 55%, #087e75 100%);
     color: #fff; padding: 32px 20px 64px 20px; text-align: center;
   }
   .hero h1 { font-size: 30px; font-weight: 800; margin-bottom: 6px; }
@@ -53,10 +53,10 @@
     background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.32);
     padding: 8px 20px; border-radius: 50px; font-size: 13px;
   }
-  .wallet-pill strong { font-size: 17px; color: #ffe082; }
+  .wallet-pill strong { font-size: 17px; color: #a7f3d0; }
   .main-wrap { max-width: 1150px; margin: -40px auto 45px auto; padding: 0 18px; }
   .panel-card {
-    background: #fffdf9; border-radius: 16px; padding: 26px;
+    background: #ffffff; border-radius: 20px; padding: 28px;
     box-shadow: 0 10px 30px rgba(62, 39, 35, 0.14);
     border: 1px solid #d7ccc8; margin-bottom: 24px;
   }
@@ -65,7 +65,7 @@
   .field label { display: block; font-size: 12px; font-weight: 700; color: #5d4037; margin-bottom: 5px; }
   .field input, .field select {
     width: 100%; padding: 11px 13px; border: 1.5px solid #bcaaa4;
-    border-radius: 9px; font-size: 14px; color: #3e2723; background: #faf5f0;
+    border-radius: 9px; font-size: 14px; color: #101828; background: #ffffff;
   }
   .field input:focus, .field select:focus { outline: none; border-color: #6d4c41; background: #fff; }
   .btn-search {
@@ -85,10 +85,10 @@
   .section-banner.intl { border-left-color: #1565c0; }
   .section-banner h2 { font-size: 18px; color: #3e2723; }
   .section-count { font-size: 12px; font-weight: 700; background: #efebe9; color: #4e342e; padding: 4px 10px; border-radius: 20px; }
-  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
   @media (max-width: 540px) { .cards-grid { grid-template-columns: 1fr; } }
   .card {
-    background: #fffdf9; border-radius: 14px; padding: 18px; border: 1px solid #d7ccc8;
+    background: #ffffff; border-radius: 16px; padding: 18px; border: 1px solid #d7ccc8;
     box-shadow: 0 3px 12px rgba(62, 39, 35, 0.08); display: flex; gap: 16px; align-items: center;
   }
   .toy-img { width: 105px; height: 105px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e0d6cf; padding: 6px; flex-shrink: 0; }
@@ -143,7 +143,7 @@
 
 <div class="hero">
   <h1>Global AI Toy Finder</h1>
-  <p>Segregated Local &amp; International Price Comparison across 24 countries, provinces, cities &amp; full postal codes.</p>
+  <p>Segregated Local &amp; International Price Comparison Search toy stores across local and international markets. Enter any city and postal code.</p>
   <div class="wallet-pill">
     <span>Marketplace commission rate:</span>
     <strong>5% · Commission reporting in CAD</strong>
@@ -162,11 +162,11 @@
         </div>
         <div class="field">
           <label>Province / State / Emirate</label>
-          <select id="provinceSel" onchange="updateCities()"></select>
+          <input id="provinceSel" list="provinceSuggestions" placeholder="Enter province / state"><datalist id="provinceSuggestions"></datalist>
         </div>
         <div class="field">
           <label>City</label>
-          <select id="citySel" onchange="updatePostalSample()"></select>
+          <input id="citySel" list="citySuggestions" placeholder="Enter any city"><datalist id="citySuggestions"></datalist>
         </div>
         <div class="field">
           <label>Full Postal / ZIP Code</label>
@@ -174,7 +174,7 @@
         </div>
       </div>
 
-      <div class="panel-section-title">2. Toy Age, Category / Material &amp; 5,000+ Toy Dictionary Search</div>
+      <div class="panel-section-title">2. Toy Age, Category / Material &amp; Smart Toy Name Suggestions</div>
       <div class="grid-row">
         <div class="field">
           <label>Age Category (Up to 18+)</label>
@@ -201,7 +201,7 @@
           </select>
         </div>
         <div class="field">
-          <label>Toy Name or Brand (5,000+ Auto-Suggestions)</label>
+          <label>Toy Name or Brand (Live typing suggestions)</label>
           <input type="text" id="queryInput" list="toySuggestions" placeholder="Type 2+ letters (e.g., Wooden Dinosaur, Robot)...">
           <datalist id="toySuggestions"></datalist>
         </div>
@@ -540,53 +540,26 @@ function showPage(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+const toySearchTerms = [
+  "LEGO building blocks", "LEGO Technic", "wooden train set", "wooden puzzle", "Montessori toy",
+  "remote control car", "RC helicopter", "robot toy", "robot dog", "dinosaur action figure",
+  "Barbie doll", "baby sensory toy", "toddler stacking rings", "magnetic tiles", "magnetic building blocks",
+  "STEM science kit", "chemistry set", "microscope for kids", "telescope for kids", "board game",
+  "jigsaw puzzle", "plush teddy bear", "stuffed animal", "die-cast car", "model airplane",
+  "dollhouse", "play kitchen", "toy truck", "toy train", "race track", "construction set",
+  "scooter", "balance bike", "baby rattle", "teething toy", "water table", "art craft kit",
+  "musical toy", "keyboard for kids", "coding robot", "3D puzzle", "fidget toy", "slime kit",
+  "unicorn toy", "superhero figure", "farm animal set", "space shuttle toy", "plush dinosaur"
+];
 function buildToyDictionary() {
-  const comboSet = new Set();
-  for (let m = 0; m < toyModifiers.length; m++) {
-    for (let b = 0; b < baseToyNouns.length; b++) {
-      comboSet.add(toyModifiers[m] + " " + baseToyNouns[b]);
-      if (comboSet.size >= 5000) break;
-    }
-    if (comboSet.size >= 5000) break;
-  }
-  if (comboSet.size < 5000) {
-    for (let m = 0; m < 25; m++) {
-      for (let t = 0; t < toyThemes.length; t++) {
-        for (let b = 0; b < 40; b++) {
-          comboSet.add(toyModifiers[m] + " " + toyThemes[t] + " " + baseToyNouns[b]);
-          if (comboSet.size >= 5000) break;
-        }
-        if (comboSet.size >= 5000) break;
-      }
-      if (comboSet.size >= 5000) break;
-    }
-  }
-  toyDictionary5000 = Array.from(comboSet).sort();
-
   const inputBox = document.getElementById("queryInput");
   const dataList = document.getElementById("toySuggestions");
-
   inputBox.addEventListener("input", function() {
     const val = inputBox.value.trim().toLowerCase();
     dataList.innerHTML = "";
     if (val.length < 2) return;
-
-    const exactStarts = [];
-    const closeContains = [];
-    for (let i = 0; i < toyDictionary5000.length; i++) {
-      const name = toyDictionary5000[i];
-      const lower = name.toLowerCase();
-      if (lower.startsWith(val)) {
-        exactStarts.push(name);
-      } else if (lower.includes(val)) {
-        closeContains.push(name);
-      }
-      if (exactStarts.length + closeContains.length >= 25) break;
-    }
-    exactStarts.concat(closeContains).slice(0, 15).forEach(function(match) {
-      const option = document.createElement("option");
-      option.value = match;
-      dataList.appendChild(option);
+    toySearchTerms.filter(name => name.toLowerCase().includes(val)).slice(0, 12).forEach(name => {
+      const option = document.createElement("option"); option.value = name; dataList.appendChild(option);
     });
   });
 }
@@ -597,7 +570,9 @@ function initCountries() {
   cSel.innerHTML = "";
   regCSel.innerHTML = "";
 
-  Object.keys(worldData).forEach(function(country) {
+  const extraCountries = ["GERMANY","FRANCE","SPAIN","NETHERLANDS","IRELAND","NEW ZEALAND","JAPAN","SOUTH KOREA","CHINA","MEXICO","SOUTH AFRICA","SWEDEN","SWITZERLAND","TURKEY","THAILAND","VIETNAM","POLAND","PORTUGAL","BELGIUM","ARGENTINA","CHILE","COLOMBIA","EGYPT","NIGERIA"];
+  const countryNames = Array.from(new Set(Object.keys(worldData).concat(extraCountries))).sort();
+  countryNames.forEach(function(country) {
     const opt1 = document.createElement("option");
     opt1.value = country;
     opt1.textContent = country;
@@ -615,42 +590,16 @@ function initCountries() {
 
 function updateProvinces() {
   const country = document.getElementById("countrySel").value;
-  const pSel = document.getElementById("provinceSel");
-  pSel.innerHTML = "";
-
-  const provinces = Object.keys(worldData[country] || {});
-  provinces.forEach(function(prov) {
-    const opt = document.createElement("option");
-    opt.value = prov;
-    opt.textContent = prov;
-    pSel.appendChild(opt);
-  });
-  updateCities();
+  const list = document.getElementById("provinceSuggestions");
+  if (list) {
+    list.innerHTML = "";
+    Object.keys(worldData[country] || {}).forEach(prov => { const o=document.createElement("option"); o.value=prov; list.appendChild(o); });
+  }
+  const cityList = document.getElementById("citySuggestions");
+  if (cityList) cityList.innerHTML = "";
 }
-
-function updateCities() {
-  const country = document.getElementById("countrySel").value;
-  const prov = document.getElementById("provinceSel").value;
-  const citySel = document.getElementById("citySel");
-  citySel.innerHTML = "";
-
-  const cityObj = (worldData[country] && worldData[country][prov]) || {};
-  Object.keys(cityObj).forEach(function(city) {
-    const opt = document.createElement("option");
-    opt.value = city;
-    opt.textContent = city;
-    citySel.appendChild(opt);
-  });
-  updatePostalSample();
-}
-
-function updatePostalSample() {
-  const country = document.getElementById("countrySel").value;
-  const prov = document.getElementById("provinceSel").value;
-  const city = document.getElementById("citySel").value;
-  const sampleZip = (worldData[country] && worldData[country][prov] && worldData[country][prov][city]) || "";
-  document.getElementById("postalInput").value = sampleZip;
-}
+function updateCities() { updatePostalSample(); }
+function updatePostalSample() { /* Postal codes vary by street and building; never autofill a guessed code. */ }
 
 async function submitSellerRegistration() {
   const storeName = document.getElementById("regStore").value.trim();
@@ -821,8 +770,8 @@ async function fetchLiveToys() {
     const res = await fetch(url);
     const data = await res.json();
 
-    if (data.error) {
-      status.textContent = data.error;
+    if (!res.ok || data.error || data.detail) {
+      status.textContent = data.detail || data.error || "Search failed. Please try again.";
       status.style.color = "#dc2626";
       return;
     }
@@ -848,6 +797,8 @@ async function fetchLiveToys() {
 }
 
 window.onload = function() {
+  const q = document.getElementById("queryInput");
+  if (q) q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fetchLiveToys(); } });
   initCountries();
   buildToyDictionary();
 };
