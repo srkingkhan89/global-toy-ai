@@ -145,8 +145,8 @@
   <h1>Global AI Toy Finder</h1>
   <p>Segregated Local &amp; International Price Comparison across 24 countries, provinces, cities &amp; full postal codes.</p>
   <div class="wallet-pill">
-    <span>Owner 5% Commission Wallet:</span>
-    <strong>$<span id="walletAmt">0.00</span> USD</strong>
+    <span>Platform Commission Ledger:</span>
+    <strong>$<span id="walletAmt">0.00</span> CAD</strong>
   </div>
 </div>
 
@@ -690,9 +690,9 @@ async function submitSellerRegistration() {
       })
     });
     const data = await res.json();
-    if (data.error) {
+    if (!res.ok || data.error || data.detail) {
       statusEl.style.color = "#dc2626";
-      statusEl.textContent = data.error;
+      statusEl.textContent = data.error || (Array.isArray(data.detail) ? data.detail.map(x => x.msg).join("; ") : data.detail) || "Registration could not be completed.";
     } else {
       statusEl.style.color = "#2e7d32";
       statusEl.textContent = data.message;
@@ -818,8 +818,8 @@ async function fetchLiveToys() {
     const res = await fetch(url);
     const data = await res.json();
 
-    if (data.error) {
-      status.textContent = data.error;
+    if (!res.ok || data.error || data.detail) {
+      status.textContent = data.error || (Array.isArray(data.detail) ? data.detail.map(x => x.msg).join("; ") : data.detail) || "Search could not be completed.";
       status.style.color = "#dc2626";
       return;
     }
@@ -845,12 +845,7 @@ async function fetchLiveToys() {
 }
 
 function buyItem(seller, link, price) {
-  if (link && link !== "") {
-    window.open(link, "_blank", "noopener,noreferrer");
-  }
-  const commission = price * 0.05;
-  totalCommission += commission;
-  document.getElementById("walletAmt").textContent = totalCommission.toFixed(2);
+  alert("On-site checkout is being prepared. No payment has been taken and no commission has been recorded.");
 }
 
 window.onload = function() {
