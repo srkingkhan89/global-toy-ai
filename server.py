@@ -1,5 +1,6 @@
 import os, re, secrets, hashlib
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 
@@ -216,46 +217,51 @@ def search_toys(query: str = Query(..., min_length=2, max_length=120), country: 
     # Search the selected country plus a set of distinct overseas shopping markets.
     # Google Shopping's market is not proof that a seller ships to the buyer.
     markets = [(country_key, local_cfg, "local")]
-    overseas = [("UNITED STATES", "us"), ("UNITED KINGDOM", "uk"), ("GERMANY", "de"),
-                ("AUSTRALIA", "au"), ("JAPAN", "jp"), ("INDIA", "in")]
     seen = {local_cfg[0]}
-    for name, code in overseas:
-        cfg = COUNTRY_SEARCH.get(name)
-        if cfg and cfg[0] not in seen:
-            markets.append((name, cfg, "international")); seen.add(cfg[0])
-        if len(markets) >= 5: break
+    for name, cfg in COUNTRY_SEARCH.items():
+        if cfg[0] not in seen:
+            markets.append((name, cfg, "international"))
+            seen.add(cfg[0])
 
     local, international = [], []
-    try:
-        for market_name, (gl, domain, currency), bucket in markets:
-            params = {"engine":"google_shopping", "q":base_query, "gl":gl, "google_domain":domain,
-                      "hl":"en", "api_key":SERPAPI_KEY, "num":10}
-            resp = requests.get(endpoint, params=params, timeout=25)
-            resp.raise_for_status()
-            data = resp.json()
-            if data.get("error"):
+    def search_market(market):
+        market_name, (gl, domain, currency), bucket = market
+        params = {"engine":"google_shopping", "q":base_query, "gl":gl, "google_domain":domain,
+                  "hl":"en", "api_key":SERPAPI_KEY, "num":10}
+        resp = requests.get(endpoint, params=params, timeout=25)
+        resp.raise_for_status()
+        data = resp.json()
+        found = []
+        if data.get("error"):
+            return market_name, bucket, found
+        for item in data.get("shopping_results", [])[:10]:
+            price = item.get("price")
+            amount = item.get("extracted_price")
+            link = item.get("link") or item.get("product_link")
+            if not price or amount is None or not link or not link.startswith("https://"):
                 continue
-            target = local if bucket == "local" else international
-            for item in data.get("shopping_results", [])[:10]:
-                price = item.get("price")
-                amount = item.get("extracted_price")
-                link = item.get("link") or item.get("product_link")
-                if not price or amount is None or not link or not link.startswith("https://"):
-                    continue
-                target.append({"title":item.get("title", "Product listing"),
-                    "seller":item.get("source", "Retailer"), "price":price,
-                    "extracted_price":amount, "currency":item.get("currency", currency),
-                    "market":market_name, "delivery":"Shipping to your postal code is not verified; check retailer.",
-                    "city_badge":("Selected country market: " if bucket == "local" else "International search market: ") + market_name,
-                    "image_url":item.get("thumbnail", ""), "buy_link":link,
-                    "seller_type":"Retailer", "age_category":age, "metal_years":metal})
+            found.append({"title":item.get("title", "Product listing"),
+                "seller":item.get("source", "Retailer"), "price":price,
+                "extracted_price":amount, "currency":item.get("currency", currency),
+                "market":market_name, "delivery":"Shipping to your postal code is not verified; check retailer.",
+                "city_badge":("Selected country market: " if bucket == "local" else "International search market: ") + market_name,
+                "image_url":item.get("thumbnail", ""), "buy_link":link,
+                "seller_type":"Retailer", "age_category":age, "metal_years":metal})
+        return market_name, bucket, found
+    try:
+        # Parallel market lookups keep broad country coverage practical in response time.
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for market_name, bucket, found in pool.map(search_market, markets):
+                (local if bucket == "local" else international).extend(found)
         if not local and not international:
             return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
                     "local_offers":[], "international_offers":[],
                     "note":"No matching priced listings were returned. Try a broader toy name."}
+        available_countries = sorted({item["market"] for item in international})
         return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
                 "local_offers":local, "international_offers":international,
-                "note":"Prices are shown in each search market's displayed currency. Market origin does not confirm seller location, shipping availability, or final landed cost. Verify these with the retailer."}
+                "international_countries":available_countries,
+                "note":"International country choices are shown only when that country's shopping search returned matching priced listings. Prices remain in the retailer's displayed currency; shipping and final landed cost must be confirmed with the retailer."}
     except requests.RequestException:
         raise HTTPException(502, "One or more shopping markets could not be reached. Please try again.")
 
