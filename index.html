@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Global AI Toy Finder | Local & International Price Comparison</title>
+<title>Global AI Toy Finder | Find Toys Locally & Worldwide</title>
+<meta name="description" content="Find children's toys from local and international sellers with Global AI Toy Finder. Search educational, baby, STEM, building and outdoor toys by location.">
+<meta name="robots" content="index,follow">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -20,7 +22,7 @@
     position: sticky; top: 0; z-index: 100; box-shadow: 0 8px 28px rgba(8,20,38,.22);
     backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.12);
   }
-  .brand-logo {
+  .brand-logo { text-decoration:none; 
     grid-column: 2; justify-self: center; position: relative;
     display: inline-flex; align-items: center; gap: 12px;
     padding: 7px 17px 7px 9px; border-radius: 15px;
@@ -263,25 +265,45 @@
     .toy-globe,.toy-globe:before,.toy-globe:after,.toy-watermarks .toy-mark { animation:none !important; }
   }
 
+
+  .field-help { display:block; color:#64748b; font-size:11px; margin-top:5px; line-height:1.4; }
+  .dashboard-shell { display:grid; grid-template-columns:220px minmax(0,1fr); gap:18px; align-items:start; }
+  .dashboard-side { background:#0b2038; color:#fff; border-radius:16px; padding:16px; position:sticky; top:95px; }
+  .dashboard-side h3 { font-size:16px; margin-bottom:12px; }
+  .dashboard-nav { display:grid; gap:7px; }
+  .dashboard-nav button { text-align:left; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.07); color:#fff; padding:10px 12px; border-radius:9px; cursor:pointer; font-weight:700; }
+  .dashboard-nav button.active,.dashboard-nav button:hover { background:#0e7490; }
+  .dashboard-content { min-width:0; }
+  .seller-dash-section { display:none; }
+  .seller-dash-section.active { display:block; }
+  .dashboard-stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:14px 0; }
+  .dashboard-stat { background:#f1f5f9; border:1px solid #dbe4ee; padding:15px; border-radius:12px; }
+  .dashboard-stat strong { display:block; font-size:25px; color:#0f766e; }
+  .seller-listing { display:flex; align-items:center; gap:12px; border:1px solid #dbe4ee; padding:12px; border-radius:12px; margin:10px 0; background:#fff; }
+  .seller-listing img { width:64px; height:64px; object-fit:contain; border:1px solid #e2e8f0; border-radius:8px; }
+  .seller-listing .listing-meta { flex:1; min-width:0; }
+  .seller-listing button { margin:3px; }
+  .dash-form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  @media(max-width:760px) { .dashboard-shell { grid-template-columns:1fr; } .dashboard-side { position:static; } .dashboard-nav { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
 </style>
-  <meta property="og:image" content="https://bolt.new/static/og_default.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
-</head>
+    <meta name="twitter:card" content="summary">
+  </head>
 <body>
 <div class="navbar">
-  <div class="brand-logo" onclick="showPage('homePage')" aria-label="Global AI Toy Finder home"><span class="toy-globe"><span>TOY</span></span><span class="brand-copy"><strong>Global AI</strong><small>Toy Finder · Worldwide</small></span></div>
+  <a class="brand-logo" href="/" onclick="navigatePage(event, 'homePage', '/')" aria-label="Global AI Toy Finder home"><span class="toy-globe"><span>TOY</span></span><span class="brand-copy"><strong>Global AI</strong><small>Toy Finder · Worldwide</small></span></a>
   <div class="nav-actions">
-    <button type="button" class="btn-seller-reg" onclick="showPage('sellerPage')">+ Register as Seller</button>
+    <button type="button" class="btn-seller-reg" onclick="showPage('sellerPage', '/seller-registration')">Seller Portal</button>
     <div class="menu-wrap">
       <button type="button" class="btn-menu" onclick="toggleMenu()">Menu &#9662;</button>
       <div class="dropdown-content" id="menuDropdown">
-        <a onclick="showPage('homePage')">Home / Search Toys</a>
-        <a onclick="showPage('sellerPage')">Seller Registration</a>
-        <a onclick="showPage('subscriptionPage')">Subscription</a>
-        <a onclick="showPage('aboutPage')">About the Website</a>
-        <a onclick="showPage('privacyPage')">Privacy Policy</a>
-        <a onclick="showPage('termsPage')">Terms &amp; Conditions</a>
+        <a href="/" onclick="navigatePage(event, 'homePage', '/')">Home / Search Toys</a>
+        <a href="/seller-registration" onclick="navigatePage(event, 'sellerPage', '/seller-registration')">Seller Registration / Login</a>
+        <a href="/seller-dashboard" onclick="navigatePage(event, 'sellerDashboardPage', '/seller-dashboard')">Seller Dashboard</a>
+        <a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">Subscription</a>
+        <a href="/about" onclick="navigatePage(event, 'aboutPage', '/about')">About the Website</a>
+        <a href="/privacy-policy" onclick="navigatePage(event, 'privacyPage', '/privacy-policy')">Privacy Policy</a>
+        <a href="/terms" onclick="navigatePage(event, 'termsPage', '/terms')">Terms &amp; Conditions</a>
       </div>
     </div>
   </div>
@@ -292,7 +314,7 @@
   <p>Discover toys from local and international retailers. Compare listings, prices and product details in one place.</p>
 </div>
 
-<div class="main-wrap">
+<main class="main-wrap">
 
   <div id="homePage" class="page-section active">
     <div class="panel-card search-panel">
@@ -300,38 +322,38 @@
       <div class="panel-section-title">1. Select Country, Province / State, City &amp; Full Postal Code</div>
       <div class="grid-row">
         <div class="field">
-          <label>Country / Region</label>
+          <label for="countrySel">Country / Region</label>
           <select id="countrySel" onchange="updateProvinces()"></select>
         </div>
         <div class="field">
-          <label>Province / State / Emirate</label>
-          <select id="provinceSel" onchange="updateCities()"><option value="">Select province / state</option></select>
+          <label for="provinceSel">Province / State / Emirate</label>
+          <select id="provinceSel" onchange="updateCities()"><option value="">Select province / state</option></select><input type="text" id="provinceOther" placeholder="Enter province / state" style="display:none;margin-top:8px;">
         </div>
         <div class="field">
-          <label>City</label>
-          <select id="citySel"><option value="">Select city</option></select>
+          <label for="citySel">City</label>
+          <select id="citySel"><option value="">Select city</option></select><input type="text" id="cityOther" placeholder="Enter city / locality" style="display:none;margin-top:8px;">
         </div>
         <div class="field">
-          <label>Full Postal / ZIP Code</label>
-          <input type="text" id="postalInput" placeholder="Enter full postal code">
+          <label for="postalInput">Full Postal / ZIP Code</label>
+          <input type="text" id="postalInput" placeholder="Enter postal / ZIP code (if used in your country)"><small class="field-help">Postal codes vary by exact address. Enter the code shown by the local postal service; it is not guessed by this website.</small>
         </div>
       </div>
 
       <div class="panel-section-title">2. Toy Age, Category / Material &amp; Smart Toy Name Suggestions</div>
       <div class="grid-row">
         <div class="field">
-          <label>Age Category (Up to 18+)</label>
+          <label for="ageSel">Age Category (Children &amp; Teens, up to 17)</label>
           <select id="ageSel">
-            <option value="All">All Ages (0 to 18+)</option>
+            <option value="All">All Ages (0 to 17)</option>
             <option value="0-3 Years">0 - 3 Years (Baby &amp; Toddler)</option>
             <option value="4-7 Years">4 - 7 Years (Kids)</option>
             <option value="8-12 Years">8 - 12 Years (Tweens)</option>
             <option value="13-17 Years">13 - 17 Years (Teens)</option>
-            <option value="18+ Years">18+ Years (Final Age / Collectors)</option>
+            
           </select>
         </div>
         <div class="field">
-          <label>Toy Category &amp; Material Years</label>
+          <label for="metalSel">Toy Category &amp; Material Years</label>
           <select id="metalSel">
             <option value="All">All Toy Categories &amp; Materials</option>
             <option value="Educational Toys">Educational Toys (STEM &amp; Learning)</option>
@@ -339,12 +361,12 @@
             <option value="Mind Testing Toys">Mind Testing Toys (Puzzles &amp; IQ)</option>
             <option value="Die-Cast Metal (3+ Yrs)">Die-Cast Metal (3+ Yrs)</option>
             <option value="Stainless Steel (8+ Yrs)">Stainless Steel (8+ Yrs)</option>
-            <option value="Collector Alloy (18+ Yrs)">Collector Alloy (18+ Yrs)</option>
+            
             <option value="BPA-Free Plastic (0+ Yrs)">BPA-Free Plastic (0+ Yrs)</option>
           </select>
         </div>
         <div class="field">
-          <label>Toy Name or Brand (Live typing suggestions)</label>
+          <label for="queryInput">Toy Name or Brand (Live typing suggestions)</label>
           <input type="text" id="queryInput" list="toySuggestions" placeholder="Type 2+ letters (e.g., Wooden Dinosaur, Robot)...">
           <datalist id="toySuggestions"></datalist>
         </div>
@@ -381,48 +403,130 @@
   </div>
 
   <div id="sellerPage" class="page-section">
-    <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Home</button>
+    <button type="button" class="btn-back" onclick="showPage('homePage', '/')">&larr; Back to Home</button>
     <div class="panel-card legal-text seller-panel">
-      <h2>Register Your Toy Store</h2>
-      <p>Create your seller profile, add your store website, and submit the toys you want shoppers to find. Seller profiles and toy listings appear after approval.</p>
-
-      <div class="panel-section-title">1. Seller &amp; Business Details</div>
-      <div class="grid-row" style="margin-top:14px;">
-        <div class="field"><label>Store / Brand Name *</label><input type="text" id="regStore" placeholder="e.g., Maple Toy World" required></div>
-        <div class="field"><label>Owner / Contact Name *</label><input type="text" id="regOwner" placeholder="Full Name" required></div>
-        <div class="field"><label>Business Email *</label><input type="email" id="regEmail" placeholder="seller@yourstore.com" required></div>
-        <div class="field"><label>Store Website *</label><input type="url" id="regUrl" placeholder="https://yourstore.com" required></div>
-      </div>
-      <div class="panel-section-title">2. Store Location</div>
-      <div class="grid-row" style="margin-top:14px;">
-        <div class="field"><label>Country *</label><select id="regCountry" onchange="updateSellerProvinces()"></select></div>
-        <div class="field"><label>Province / State / Region *</label><select id="regProvince" onchange="updateSellerCities()"><option value="">Select province / state</option></select><input id="regProvinceOther" type="text" placeholder="Enter province / state" style="display:none;margin-top:8px;"></div>
-        <div class="field"><label>City *</label><select id="regCity"><option value="">Select city</option></select><input id="regCityOther" type="text" placeholder="Enter city" style="display:none;margin-top:8px;"></div>
-        <div class="field"><label>Postal / ZIP Code *</label><input type="text" id="regPostal" placeholder="Enter full postal / ZIP code" required></div>
-      </div>
-
-      <div class="panel-section-title">3. Add Your Toys</div>
-      <p style="margin:8px 0 12px;">Add the products you want displayed in Global AI Toy Finder search results. You can add more than one toy.</p>
-      <div id="sellerToyRows">
-        <div class="seller-toy-row" style="border:1px solid #dbe4ee;border-radius:12px;padding:14px;margin:12px 0;background:#f8fafc;">
-          <div class="grid-row">
-            <div class="field"><label>Toy Name / Product Title *</label><input class="seller-toy-title" type="text" placeholder="e.g., Wooden Dinosaur Puzzle"></div>
-            <div class="field"><label>Price *</label><input class="seller-toy-price" type="number" min="0.01" step="0.01" placeholder="29.99"></div>
-            <div class="field"><label>Currency *</label><select class="seller-toy-currency"><option>CAD</option><option>USD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>INR</option><option>PKR</option><option>BRL</option><option>SGD</option><option>AED</option><option>QAR</option><option>SAR</option><option>OMR</option><option>KWD</option><option>BDT</option><option>NPR</option><option>PHP</option><option>IDR</option><option>LKR</option><option>DKK</option><option>MVR</option><option>JPY</option><option>CNY</option><option>MXN</option><option>ZAR</option><option>SEK</option><option>CHF</option><option>TRY</option><option>THB</option><option>VND</option><option>PLN</option><option>NZD</option><option>ARS</option><option>CLP</option><option>COP</option><option>EGP</option><option>NGN</option></select></div>
-            <div class="field"><label>Toy Image URL</label><input class="seller-toy-image" type="url" placeholder="https://yourstore.com/toy-image.jpg"></div>
-            <div class="field"><label>Product Website Link *</label><input class="seller-toy-link" type="url" placeholder="https://yourstore.com/product"></div>
+      <h2>Seller Portal</h2>
+      <p>Create your seller account or sign in to manage your toy store. A business website is optional; a physical store address is required.</p>
+      <div class="grid-row" style="align-items:start;">
+        <div class="panel-card" style="box-shadow:none;margin:0;border:1px solid #dbe4ee;">
+          <h3>Create Seller Account</h3>
+          <div class="dash-form-grid" style="margin-top:12px;">
+            <div class="field"><label for="regStore">Store / Brand Name *</label><input type="text" id="regStore" placeholder="e.g., Maple Toy World" autocomplete="organization"></div>
+            <div class="field"><label for="regOwner">Owner / Contact Name *</label><input type="text" id="regOwner" placeholder="Full name" autocomplete="name"></div>
+            <div class="field"><label for="regEmail">Business Email *</label><input type="email" id="regEmail" placeholder="seller@example.com" autocomplete="email"></div>
+            <div class="field"><label for="regPassword">Password (minimum 10 characters) *</label><input type="password" id="regPassword" minlength="10" autocomplete="new-password"></div>
           </div>
+          <div class="panel-section-title" style="margin-top:18px;">Store Location</div>
+          <div class="dash-form-grid">
+            <div class="field"><label for="regCountry">Country *</label><select id="regCountry" onchange="updateSellerProvinces()"></select></div>
+            <div class="field"><label for="regProvince">Province / State / Region</label><select id="regProvince" onchange="updateSellerCities()"><option value="">Select province / state</option></select><input id="regProvinceOther" type="text" placeholder="Enter province / state" style="display:none;margin-top:8px;"></div>
+            <div class="field"><label for="regCity">City *</label><select id="regCity"><option value="">Select city</option></select><input id="regCityOther" type="text" placeholder="Enter city" style="display:none;margin-top:8px;"></div>
+            <div class="field"><label for="regPostal">Postal / ZIP Code</label><input type="text" id="regPostal" placeholder="If your country uses one"><small class="field-help">Optional where not used. Enter the exact postal code for this store address.</small></div>
+            <div class="field" style="grid-column:1/-1;"><label for="regAddress">Full Store Address *</label><input type="text" id="regAddress" placeholder="Street address, building, unit or shop number" autocomplete="street-address"></div>
+            <div class="field" style="grid-column:1/-1;"><label for="regUrl">Store Website (Optional)</label><input type="url" id="regUrl" placeholder="https://yourstore.com (optional)"></div>
+          </div>
+          <div class="agree-box" style="margin-top:16px;">
+            <input type="checkbox" id="sellerConfirm">
+            <label for="sellerConfirm" style="font-size:13px;color:#3e2723;cursor:pointer;">I confirm that my business information is accurate and I will list children's toys only. Prohibited adult or non-toy products are not allowed.</label>
+          </div>
+          <button type="button" class="btn-search" onclick="submitSellerRegistration()">Create Seller Account</button>
+          <div id="regStatus" role="status" aria-live="polite" style="margin-top:14px;font-weight:700;font-size:14px;"></div>
+        </div>
+        <div class="panel-card" style="box-shadow:none;margin:0;border:1px solid #dbe4ee;">
+          <h3>Seller Login</h3>
+          <p>Already registered? Sign in to open your separate seller dashboard.</p>
+          <div class="field" style="margin-top:12px;"><label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="username"></div>
+          <div class="field" style="margin-top:12px;"><label for="loginPassword">Password</label><input type="password" id="loginPassword" autocomplete="current-password"></div>
+          <button type="button" class="btn-search" style="margin-top:14px;" onclick="loginSeller()">Sign In</button>
+          <div id="loginStatus" role="status" aria-live="polite" style="margin-top:12px;font-weight:700;"></div>
+          <p style="font-size:12px;margin-top:16px;">New seller listings publish automatically after server-side toy-content checks. No manual listing approval is required.</p>
         </div>
       </div>
-      <button type="button" class="btn-back" onclick="addSellerToyRow()">+ Add Another Toy</button>
-      <div class="panel-section-title" style="margin-top:20px;">4. Subscription</div>
-      <p>Your seller account will include subscription access. Subscription plans, features, and prices will be announced later.</p>
-      <div class="agree-box" style="margin-top:16px;">
-        <input type="checkbox" id="sellerConfirm">
-        <label for="sellerConfirm" style="font-size:13px;color:#3e2723;cursor:pointer;">I confirm that the business details and product information submitted above are accurate, and I am authorized to list these toys.</label>
+      <div class="panel-card" style="box-shadow:none;margin-top:18px;">
+        <h3>Seller Subscription</h3>
+        <p>Subscription plans, features and prices will be announced later.</p>
       </div>
-      <button type="button" class="btn-search" onclick="submitSellerRegistration()">Submit Seller Registration</button>
-      <div id="regStatus" style="margin-top:14px;font-weight:700;font-size:14px;"></div>
+    </div>
+  </div>
+
+  <div id="sellerDashboardPage" class="page-section">
+    <button type="button" class="btn-back" onclick="showPage('homePage', '/')">&larr; Back to Home</button>
+    <div class="dashboard-shell">
+      <aside class="dashboard-side">
+        <h3 id="dashStoreName">My Toy Store</h3>
+        <div class="dashboard-nav">
+          <button class="active" type="button" data-dash="overview" onclick="showSellerSection('overview')">Overview</button>
+          <button type="button" data-dash="listings" onclick="showSellerSection('listings')">My Toy Listings</button>
+          <button type="button" data-dash="addToy" onclick="openNewToyForm()">Add New Toy</button>
+          <button type="button" data-dash="profile" onclick="showSellerSection('profile')">My Profile</button>
+          <button type="button" data-dash="settings" onclick="showSellerSection('settings')">Settings</button>
+          <button type="button" data-dash="subscription" onclick="showSellerSection('subscription')">Subscription</button>
+          <button type="button" onclick="logoutSeller()">Sign Out</button>
+        </div>
+      </aside>
+      <div class="dashboard-content">
+        <section id="dashOverview" class="panel-card seller-dash-section active">
+          <h2>Seller Dashboard</h2><p>Manage your store and children's toy catalogue.</p>
+          <div class="dashboard-stat-grid">
+            <div class="dashboard-stat"><strong id="dashTotalToys">0</strong>Total toys</div>
+            <div class="dashboard-stat"><strong id="dashPublishedToys">0</strong>Published</div>
+            <div class="dashboard-stat"><strong id="dashOutOfStock">0</strong>Out of stock</div>
+          </div>
+          <p id="dashWelcome">Your approved toy catalogue is connected to the main search.</p>
+          <button type="button" class="btn-search" onclick="openNewToyForm()">+ Add a Toy</button>
+        </section>
+        <section id="dashListings" class="panel-card seller-dash-section">
+          <h2>My Toy Listings</h2><p>Published children's toys appear in Global AI Toy Finder search results automatically.</p>
+          <div id="sellerListings"></div>
+        </section>
+        <section id="dashAddToy" class="panel-card seller-dash-section">
+          <h2 id="toyFormHeading">Add a New Toy</h2>
+          <form id="sellerToyForm" onsubmit="saveSellerToy(event)">
+            <input type="hidden" id="editToyId">
+            <div class="dash-form-grid">
+              <div class="field"><label for="toyTitle">Toy Name *</label><input id="toyTitle" required maxlength="200"></div>
+              <div class="field"><label for="toyCategory">Toy Category *</label><select id="toyCategory" required>
+                <option>Educational Toys</option><option>Baby &amp; Toddler Toys</option><option>Building &amp; Construction Toys</option><option>Dolls &amp; Action Figures</option><option>Plush &amp; Soft Toys</option><option>Puzzles &amp; Board Games</option><option>Outdoor &amp; Sports Toys</option><option>Arts, Crafts &amp; Creative Toys</option><option>Musical Toys</option><option>Remote-Control Toys</option><option>Vehicles &amp; Toy Models</option><option>Pretend Play Toys</option><option>Collectible Toys (Under 18)</option><option>Other Children's Toys</option>
+              </select></div>
+              <div class="field"><label for="toyAge">Recommended Age *</label><select id="toyAge"><option>All ages</option><option>0-3 Years</option><option>4-7 Years</option><option>8-12 Years</option><option>13-17 Years</option></select></div>
+              <div class="field"><label for="toyPrice">Price *</label><input id="toyPrice" type="number" min="0.01" step="0.01" required></div>
+              <div class="field"><label for="toyCurrency">Currency *</label><select id="toyCurrency"><option>CAD</option><option>USD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>INR</option><option>PKR</option><option>BRL</option><option>SGD</option><option>AED</option><option>SAR</option><option>JPY</option><option>CNY</option><option>NZD</option><option>ZAR</option></select></div>
+              <div class="field"><label for="toyQuantity">Available Quantity</label><input id="toyQuantity" type="number" min="0" step="1" value="1"></div>
+              <div class="field"><label for="toyImage">Toy Image URL (Optional)</label><input id="toyImage" type="url" placeholder="https://..."></div>
+              <div class="field"><label for="toyProductUrl">Product Page URL (Optional)</label><input id="toyProductUrl" type="url" placeholder="https://..."></div>
+              <div class="field" style="grid-column:1/-1;"><label for="toyDescription">Description</label><textarea id="toyDescription" rows="3" maxlength="2000" style="width:100%;padding:12px;border:1px solid #d4deea;border-radius:10px;"></textarea></div>
+            </div>
+            <p class="field-help">Children's toys only. Adult products, weapons, tobacco, drugs and other prohibited goods are blocked by the server.</p>
+            <button class="btn-search" type="submit">Publish Toy</button>
+            <button class="btn-back" type="button" onclick="showSellerSection('listings')">Cancel</button>
+            <div id="toyFormStatus" role="status" aria-live="polite" style="margin-top:10px;"></div>
+          </form>
+        </section>
+        <section id="dashProfile" class="panel-card seller-dash-section">
+          <h2>My Store Profile</h2>
+          <form id="sellerProfileForm" onsubmit="saveSellerProfile(event)">
+            <div class="dash-form-grid">
+              <div class="field"><label for="profileStore">Store Name</label><input id="profileStore" required></div>
+              <div class="field"><label for="profileOwner">Owner Name</label><input id="profileOwner" required></div>
+              <div class="field"><label for="profileCountry">Country</label><input id="profileCountry" required></div>
+              <div class="field"><label for="profileProvince">Province / State</label><input id="profileProvince"></div>
+              <div class="field"><label for="profileCity">City</label><input id="profileCity" required></div>
+              <div class="field"><label for="profilePostal">Postal / ZIP Code</label><input id="profilePostal"></div>
+              <div class="field" style="grid-column:1/-1;"><label for="profileAddress">Store Address</label><input id="profileAddress" required></div>
+              <div class="field" style="grid-column:1/-1;"><label for="profileWebsite">Store Website (Optional)</label><input id="profileWebsite" type="url"></div>
+            </div>
+            <button class="btn-search" type="submit">Save Profile</button><div id="profileStatus" role="status" aria-live="polite"></div>
+          </form>
+        </section>
+        <section id="dashSettings" class="panel-card seller-dash-section">
+          <h2>Account Settings</h2>
+          <p>Your seller sign-in uses your registered email and password. Keep your password private and sign out on shared devices.</p>
+          <p id="sellerAccountEmail"></p><button type="button" class="btn-back" onclick="logoutSeller()">Sign Out</button>
+        </section>
+        <section id="dashSubscription" class="panel-card seller-dash-section">
+          <h2>Subscription</h2><p>Subscription plans, features and pricing will be announced later. No subscription fee is being collected through this prototype.</p>
+        </section>
+      </div>
     </div>
   </div>
 
@@ -435,11 +539,11 @@
     <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Home</button>
     <div class="panel-card legal-text">
       <h2>About Global AI Toy Finder</h2>
-      <p>Global AI Toy Finder is an AI-powered toy discovery and price comparison platform designed to help parents, gift buyers, and collectors find verified online toy sellers locally and internationally.</p>
+      <p>Global AI Toy Finder is a toy discovery platform designed to help families and gift buyers find children’s toys from registered sellers locally and internationally.</p>
       <h3>What We Offer</h3>
-      <p><strong>1. Segregated Local &amp; International Search:</strong> Compare domestic stores in your exact city and postal code alongside international cross-border retailers without mixing results.</p>
-      <p><strong>2. Age &amp; Safety Categorization:</strong> Filter toys from newborn baby sensory items (0-3 years) and STEM educational kits up to 18+ collector models and metal-grade builds.</p>
-      <p><strong>3. Social &amp; Retail Marketplace:</strong> Connects shoppers with online toy retailers and approved independent toy stores.</p>
+      <p><strong>1. Segregated Local &amp; International Search:</strong> Select a country, province or state, city and optional postal code to provide location context for local and international toy searches.</p>
+      <p><strong>2. Age &amp; Safety Categorization:</strong> Filter toys from newborn baby sensory items (0-3 years) and STEM educational kits for children and teens up to age 17.</p>
+      <p><strong>3. Seller Toy Catalogue:</strong> Registered sellers can publish permitted children’s toy listings that appear alongside retailer search results.</p>
     </div>
   </div>
 
@@ -449,11 +553,11 @@
       <h2>Privacy Policy</h2>
       <p>Last Updated: December 2026</p>
       <h3>1. Information We Collect</h3>
-      <p>When you search for toys, we process your selected country, province, city, and postal code solely to display accurate local shipping availability and currency conversions. We do not store personal shopper payment card details on our servers.</p>
+      <p>When you search for toys, we use your selected country, province, city, and optional postal code to tailor location-based search results. This information does not verify product stock or shipping availability. We do not store personal shopper payment card details on our servers.</p>
       <h3>2. Seller Registration Data</h3>
-      <p>Information submitted by registered toy sellers (store name, contact email, location, website, and product listings) is used to review and display approved storefronts and toys.</p>
+      <p>Information submitted by registered toy sellers (store name, contact email, store address, optional website, and product listings) is used to operate seller accounts and display permitted toy listings.</p>
       <h3>3. Third-Party Links</h3>
-      <p>Clicking a product link opens the seller website. Please review the seller's privacy policy before completing a purchase.</p>
+      <p>Where a product link is provided, clicking it opens the seller website. If no product link is available, shoppers can contact the seller by email. Review the seller's terms before completing a purchase.</p>
     </div>
   </div>
 
@@ -462,16 +566,18 @@
     <div class="panel-card legal-text">
       <h2>Terms &amp; Conditions</h2>
       <p>Welcome to Global AI Toy Finder. By accessing or using our website, you agree to the following terms:</p>
-      <h3>1. Price &amp; Availability Accuracy</h3>
-      <p>Prices, local currency conversions, and delivery estimates are retrieved in real time from third-party retailers and registered sellers. Final checkout pricing is determined on the seller's website.</p>
-      <h3>2. Seller Subscription</h3>
+      <h3>1. Product Availability and Verification</h3>
+      <p>Global AI Toy Finder provides product information to help customers discover children's toys and sellers in their local area and other locations. Product prices, stock levels, availability and seller information may change without notice. Customers are responsible for confirming the product's current availability, final price, delivery arrangements and applicable terms directly with the seller before making any payment. Global AI Toy Finder does not guarantee that every listed product is available at the time of purchase.</p>
+      <h3>2. Seller Listings and Prohibited Products</h3>
+      <p>Sellers may list children's toys only. Adult products, weapons, tobacco, vaping products, drugs and unrelated non-toy goods are prohibited. Listings are checked automatically, and Global AI Toy Finder may remove listings or suspend accounts that breach these rules.</p>
+      <h3>3. Seller Subscription</h3>
       <p>Seller subscription plans, features, and pricing will be announced separately.</p>
-      <h3>3. Age &amp; Safety Compliance</h3>
+      <h3>4. Age &amp; Safety Compliance</h3>
       <p>Buyers should always verify manufacturer age labels and choking hazard warnings on the seller's packaging before giving any toy to young children.</p>
     </div>
   </div>
 
-</div>
+</main>
 <script>
 const worldData = {
   "UNITED STATES": {
@@ -617,6 +723,10 @@ const worldData = {
     "Southern Province": { "Galle": "80000", "Matara": "81000" }
   }
 };
+const globalCountryNames = ["AFGHANISTAN", "ALBANIA", "ALGERIA", "AMERICAN SAMOA", "ANDORRA", "ANGOLA", "ANGUILLA", "ANTARCTICA", "ANTIGUA AND BARBUDA", "ARGENTINA", "ARMENIA", "ARUBA", "AUSTRALIA", "AUSTRIA", "AZERBAIJAN", "BAHAMAS", "BAHRAIN", "BANGLADESH", "BARBADOS", "BELARUS", "BELGIUM", "BELIZE", "BENIN", "BERMUDA", "BHUTAN", "BOLIVIA", "BOLIVIA, PLURINATIONAL STATE OF", "BONAIRE, SINT EUSTATIUS AND SABA", "BOSNIA AND HERZEGOVINA", "BOTSWANA", "BOUVET ISLAND", "BRAZIL", "BRITISH INDIAN OCEAN TERRITORY", "BRUNEI", "BRUNEI DARUSSALAM", "BULGARIA", "BURKINA FASO", "BURUNDI", "CABO VERDE", "CAMBODIA", "CAMEROON", "CANADA", "CAPE VERDE", "CAYMAN ISLANDS", "CENTRAL AFRICAN REPUBLIC", "CHAD", "CHILE", "CHINA", "CHRISTMAS ISLAND", "COCOS (KEELING) ISLANDS", "COLOMBIA", "COMOROS", "CONGO", "CONGO, THE DEMOCRATIC REPUBLIC OF THE", "COOK ISLANDS", "COSTA RICA", "CROATIA", "CUBA", "CURAÇAO", "CYPRUS", "CZECH REPUBLIC", "CZECHIA", "CÔTE D'IVOIRE", "DENMARK", "DJIBOUTI", "DOMINICA", "DOMINICAN REPUBLIC", "ECUADOR", "EGYPT", "EL SALVADOR", "EQUATORIAL GUINEA", "ERITREA", "ESTONIA", "ESWATINI", "ETHIOPIA", "FALKLAND ISLANDS (MALVINAS)", "FAROE ISLANDS", "FIJI", "FINLAND", "FRANCE", "FRENCH GUIANA", "FRENCH POLYNESIA", "FRENCH SOUTHERN TERRITORIES", "GABON", "GAMBIA", "GEORGIA", "GERMANY", "GHANA", "GIBRALTAR", "GREECE", "GREENLAND", "GRENADA", "GUADELOUPE", "GUAM", "GUATEMALA", "GUERNSEY", "GUINEA", "GUINEA-BISSAU", "GUYANA", "HAITI", "HEARD ISLAND AND MCDONALD ISLANDS", "HOLY SEE (VATICAN CITY STATE)", "HONDURAS", "HONG KONG", "HUNGARY", "ICELAND", "INDIA", "INDONESIA", "IRAN", "IRAN, ISLAMIC REPUBLIC OF", "IRAQ", "IRELAND", "ISLE OF MAN", "ISRAEL", "ITALY", "IVORY COAST", "JAMAICA", "JAPAN", "JERSEY", "JORDAN", "KAZAKHSTAN", "KENYA", "KINGDOM OF SAUDI ARABIA", "KIRIBATI", "KOREA, DEMOCRATIC PEOPLE'S REPUBLIC OF", "KOREA, REPUBLIC OF", "KUWAIT", "KYRGYZSTAN", "LAO PEOPLE'S DEMOCRATIC REPUBLIC", "LAOS", "LATVIA", "LEBANON", "LESOTHO", "LIBERIA", "LIBYA", "LIECHTENSTEIN", "LITHUANIA", "LUXEMBOURG", "MACAO", "MACEDONIA", "MADAGASCAR", "MALAWI", "MALAYSIA", "MALDIVES", "MALI", "MALTA", "MARSHALL ISLANDS", "MARTINIQUE", "MAURITANIA", "MAURITIUS", "MAYOTTE", "MEXICO", "MICRONESIA, FEDERATED STATES OF", "MOLDOVA", "MOLDOVA, REPUBLIC OF", "MONACO", "MONGOLIA", "MONTENEGRO", "MONTSERRAT", "MOROCCO", "MOZAMBIQUE", "MYANMAR", "NAMIBIA", "NAURU", "NEPAL", "NETHERLANDS", "NEW CALEDONIA", "NEW ZEALAND", "NICARAGUA", "NIGER", "NIGERIA", "NIUE", "NORFOLK ISLAND", "NORTH KOREA", "NORTH MACEDONIA", "NORTHERN MARIANA ISLANDS", "NORWAY", "OMAN", "PAKISTAN", "PALAU", "PALESTINE, STATE OF", "PANAMA", "PAPUA NEW GUINEA", "PARAGUAY", "PERU", "PHILIPPINES", "PITCAIRN", "POLAND", "PORTUGAL", "PUERTO RICO", "QATAR", "ROMANIA", "RUSSIA", "RUSSIAN FEDERATION", "RWANDA", "RÉUNION", "SAINT BARTHÉLEMY", "SAINT HELENA, ASCENSION AND TRISTAN DA CUNHA", "SAINT KITTS AND NEVIS", "SAINT LUCIA", "SAINT MARTIN (FRENCH PART)", "SAINT PIERRE AND MIQUELON", "SAINT VINCENT AND THE GRENADINES", "SAMOA", "SAN MARINO", "SAO TOME AND PRINCIPE", "SAUDI ARABIA", "SENEGAL", "SERBIA", "SEYCHELLES", "SIERRA LEONE", "SINGAPORE", "SINT MAARTEN (DUTCH PART)", "SLOVAKIA", "SLOVENIA", "SOLOMON ISLANDS", "SOMALIA", "SOUTH AFRICA", "SOUTH GEORGIA AND THE SOUTH SANDWICH ISLANDS", "SOUTH KOREA", "SOUTH SUDAN", "SPAIN", "SRI LANKA", "SUDAN", "SURINAME", "SVALBARD AND JAN MAYEN", "SWAZILAND", "SWEDEN", "SWITZERLAND", "SYRIA", "SYRIAN ARAB REPUBLIC", "TAIWAN", "TAIWAN, PROVINCE OF CHINA", "TAJIKISTAN", "TANZANIA", "TANZANIA, UNITED REPUBLIC OF", "THAILAND", "TIMOR-LESTE", "TOGO", "TOKELAU", "TONGA", "TRINIDAD AND TOBAGO", "TUNISIA", "TURKMENISTAN", "TURKS AND CAICOS ISLANDS", "TUVALU", "TÜRKIYE", "UGANDA", "UKRAINE", "UNITED ARAB EMIRATES", "UNITED KINGDOM", "UNITED STATES", "UNITED STATES MINOR OUTLYING ISLANDS", "URUGUAY", "UZBEKISTAN", "VANUATU", "VENEZUELA", "VENEZUELA, BOLIVARIAN REPUBLIC OF", "VIET NAM", "VIRGIN ISLANDS, BRITISH", "VIRGIN ISLANDS, U.S.", "WALLIS AND FUTUNA", "WESTERN SAHARA", "YEMEN", "ZAMBIA", "ZIMBABWE", "ÅLAND ISLANDS"];
+
+worldData["SAUDI ARABIA"] = worldData["KINGDOM OF SAUDI ARABIA"];
+
 const toyModifiers = [
   "Wooden", "Magnetic", "Plush", "Remote Control", "Interactive", "Mini",
   "Giant", "Electronic", "Educational", "Montessori", "Sensory", "Inflatable",
@@ -675,14 +785,35 @@ window.onclick = function(event) {
   }
 };
 
-function showPage(pageId) {
+const PAGE_PATHS = {
+  homePage: "/", sellerPage: "/seller-registration", sellerDashboardPage: "/seller-dashboard",
+  subscriptionPage: "/subscription", aboutPage: "/about", privacyPage: "/privacy-policy", termsPage: "/terms"
+};
+function showPage(pageId, path) {
   const pages = document.getElementsByClassName("page-section");
-  for (let i = 0; i < pages.length; i++) {
-    pages[i].classList.remove("active");
-  }
-  document.getElementById(pageId).classList.add("active");
+  for (let i = 0; i < pages.length; i++) pages[i].classList.remove("active");
+  const page = document.getElementById(pageId);
+  if (page) page.classList.add("active");
+  const targetPath = path || PAGE_PATHS[pageId];
+  if (targetPath && window.location.pathname !== targetPath) history.pushState({pageId}, "", targetPath);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+function navigatePage(event, pageId, path) {
+  event.preventDefault();
+  showPage(pageId, path);
+}
+function pageFromPath(path) {
+  return ({
+    "/": "homePage", "/seller-registration": "sellerPage", "/seller-dashboard": "sellerDashboardPage",
+    "/subscription": "subscriptionPage", "/about": "aboutPage", "/privacy-policy": "privacyPage", "/terms": "termsPage"
+  })[path] || "homePage";
+}
+window.addEventListener("popstate", () => {
+  const pageId = pageFromPath(window.location.pathname);
+  const pages = document.getElementsByClassName("page-section");
+  for (let i = 0; i < pages.length; i++) pages[i].classList.remove("active");
+  document.getElementById(pageId)?.classList.add("active");
+});
 
 const toySearchTerms = [
   "LEGO building blocks", "LEGO Technic", "wooden train set", "wooden puzzle", "Montessori toy",
@@ -712,10 +843,11 @@ function initCountries() {
   const cSel = document.getElementById("countrySel");
   const regCSel = document.getElementById("regCountry");
   cSel.innerHTML = ""; regCSel.innerHTML = "";
-  const extraCountries = ["GERMANY","FRANCE","SPAIN","NETHERLANDS","IRELAND","NEW ZEALAND","JAPAN","SOUTH KOREA","CHINA","MEXICO","SOUTH AFRICA","SWEDEN","SWITZERLAND","TURKEY","THAILAND","VIETNAM","POLAND","PORTUGAL","BELGIUM","ARGENTINA","CHILE","COLOMBIA","EGYPT","NIGERIA"];
-  const countryNames = Array.from(new Set(Object.keys(worldData).concat(extraCountries))).sort();
+  const countryNames = Array.from(new Set(globalCountryNames.concat(Object.keys(worldData)))).filter(name=>!["DAMMAM","SCOTLAND"].includes(name)).sort((a,b)=>a.localeCompare(b));
   countryNames.forEach(country => {
-    [cSel, regCSel].forEach(sel => { const opt=document.createElement("option"); opt.value=country; opt.textContent=country; sel.appendChild(opt); });
+    [cSel, regCSel].forEach(sel => {
+      const opt=document.createElement("option"); opt.value=country; opt.textContent=country; sel.appendChild(opt);
+    });
   });
   cSel.value = "CANADA"; regCSel.value = "CANADA";
   updateProvinces();
@@ -730,42 +862,75 @@ function setSelectOptions(select, values, placeholder) {
   });
 }
 
+const locationRequestCache = new Map();
+async function fetchLocationJson(url) {
+  if (!locationRequestCache.has(url)) {
+    const request = fetch(url).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Location lookup unavailable");
+      return data;
+    }).catch(error => { locationRequestCache.delete(url); throw error; });
+    locationRequestCache.set(url, request);
+  }
+  return locationRequestCache.get(url);
+}
+
 async function updateProvinces() {
   const country = document.getElementById("countrySel").value;
   const provinceSel = document.getElementById("provinceSel");
   const citySel = document.getElementById("citySel");
+  const provinceOther = document.getElementById("provinceOther");
+  const cityOther = document.getElementById("cityOther");
+  provinceOther.style.display = "none"; cityOther.style.display = "none";
   setSelectOptions(provinceSel, [], "Loading provinces / states...");
   setSelectOptions(citySel, [], "Choose a province / state first");
   try {
-    const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/states");
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Location lookup unavailable");
+    const data = await fetchLocationJson("/api/locations/" + encodeURIComponent(country) + "/states");
     const names = data.states || [];
-    setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No province list available");
+    setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No list - enter manually");
+    if (!names.length) { provinceOther.style.display = "block"; provinceSel.value = "__other__"; }
   } catch (error) {
     const fallback = Object.keys(worldData[country] || {});
-    setSelectOptions(provinceSel, fallback, fallback.length ? "Select province / state" : "Select province / state manually unavailable");
+    setSelectOptions(provinceSel, fallback, fallback.length ? "Select province / state" : "No list - enter manually");
+    if (!fallback.length) { provinceOther.style.display = "block"; provinceSel.value = "__other__"; }
   }
+  const other=document.createElement("option"); other.value="__other__"; other.textContent="Other / not listed"; provinceSel.appendChild(other);
+  if (provinceOther.style.display === "block") provinceSel.value = "__other__";
+  provinceSel.onchange = () => {
+    provinceOther.style.display = provinceSel.value === "__other__" ? "block" : "none";
+    updateCities();
+  };
 }
 
 async function updateCities() {
   const country = document.getElementById("countrySel").value;
-  const province = document.getElementById("provinceSel").value;
+  const provinceSel = document.getElementById("provinceSel");
+  const province = provinceSel.value === "__other__" ? document.getElementById("provinceOther").value.trim() : provinceSel.value;
   const citySel = document.getElementById("citySel");
-  if (!province) { setSelectOptions(citySel, [], "Choose a province / state first"); return; }
+  const cityOther = document.getElementById("cityOther");
+  cityOther.style.display = "none";
+  if (!province || provinceSel.value === "__other__") {
+    setSelectOptions(citySel, [], province ? "Enter city manually" : "Choose a province / state first");
+    if (province) { const manual=document.createElement("option"); manual.value="__other__"; manual.textContent="Enter city manually"; citySel.appendChild(manual); citySel.value="__other__"; }
+    cityOther.style.display = province ? "block" : "none";
+    return;
+  }
   setSelectOptions(citySel, [], "Loading cities...");
   try {
-    const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/cities?state=" + encodeURIComponent(province));
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "City lookup unavailable");
+    const data = await fetchLocationJson("/api/locations/" + encodeURIComponent(country) + "/cities?state=" + encodeURIComponent(province));
     const names = data.cities || [];
-    setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
+    setSelectOptions(citySel, names, names.length ? "Select city" : "No city list - enter manually");
+    if (!names.length) { cityOther.style.display = "block"; citySel.value = "__other__"; }
   } catch (error) {
     const names = Object.keys((worldData[country] || {})[province] || {});
-    setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
+    setSelectOptions(citySel, names, names.length ? "Select city" : "No city list - enter manually");
+    if (!names.length) { cityOther.style.display = "block"; citySel.value = "__other__"; }
   }
+  const other=document.createElement("option"); other.value="__other__"; other.textContent="Other / not listed"; citySel.appendChild(other);
+  if (cityOther.style.display === "block") citySel.value = "__other__";
+  citySel.onchange = () => { cityOther.style.display = citySel.value === "__other__" ? "block" : "none"; };
 }
-function updatePostalSample() { /* Postal codes are address-specific and must be entered/verified by the shopper. */ }
+function updatePostalSample() { /* Exact postal codes are address-specific and entered by the user. */ }
 
 async function updateSellerProvinces() {
   const country = document.getElementById("regCountry").value;
@@ -776,8 +941,7 @@ async function updateSellerProvinces() {
   setSelectOptions(provinceSel, [], "Loading provinces / states...");
   setSelectOptions(citySel, [], "Choose a province / state first");
   try {
-    const r = await fetch("/api/locations/" + encodeURIComponent(country) + "/states");
-    const d = await r.json(); if (!r.ok) throw new Error("Location lookup failed");
+    const d = await fetchLocationJson("/api/locations/" + encodeURIComponent(country) + "/states");
     const fallback = Object.keys(worldData[country] || {});
     const names = d.states && d.states.length ? d.states : fallback;
     setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No list - enter manually");
@@ -805,8 +969,7 @@ async function updateSellerCities() {
   }
   setSelectOptions(citySel, [], "Loading cities...");
   try {
-    const r=await fetch("/api/locations/"+encodeURIComponent(country)+"/cities?state="+encodeURIComponent(province));
-    const d=await r.json(); if(!r.ok) throw new Error("City lookup failed");
+    const d=await fetchLocationJson("/api/locations/"+encodeURIComponent(country)+"/cities?state="+encodeURIComponent(province));
     const fallback=Object.keys((worldData[country]||{})[province]||{});
     const names=d.cities && d.cities.length ? d.cities : fallback;
     setSelectOptions(citySel,names,names.length?"Select city":"No city list - enter manually");
@@ -825,46 +988,191 @@ async function updateSellerCities() {
   citySel.onchange=()=>{manual.style.display=citySel.value==="__other__"?"block":"none";};
 }
 
-function addSellerToyRow() {
-  const host=document.getElementById("sellerToyRows");
-  const first=host.querySelector(".seller-toy-row");
-  const clone=first.cloneNode(true);
-  clone.querySelectorAll("input").forEach(el=>el.value="");
-  clone.querySelector(".seller-toy-currency").value="CAD";
-  const remove=document.createElement("button"); remove.type="button"; remove.className="btn-back"; remove.textContent="Remove this toy"; remove.onclick=()=>clone.remove();
-  clone.appendChild(remove); host.appendChild(clone);
+let sellerAccessToken = sessionStorage.getItem("toySellerToken") || "";
+let currentSeller = null;
+let sellerToyCache = [];
+
+function sellerHeaders() {
+  return {"Content-Type":"application/json", "Authorization":"Bearer " + sellerAccessToken};
+}
+function setSellerStatus(id, message, good=false) {
+  const el=document.getElementById(id);
+  if (el) { el.style.color=good?"#166534":"#dc2626"; el.textContent=message; }
 }
 
 async function submitSellerRegistration() {
   const value=id=>document.getElementById(id).value.trim();
-  const country=value("regCountry");
-  const provinceSel=value("regProvince");
-  const province=provinceSel==="__other__"?value("regProvinceOther"):provinceSel;
-  const citySel=value("regCity");
-  const city=citySel==="__other__"?value("regCityOther"):citySel;
-  const statusEl=document.getElementById("regStatus");
-  const toys=[...document.querySelectorAll(".seller-toy-row")].map(row=>({
-    title:row.querySelector(".seller-toy-title").value.trim(),
-    price:row.querySelector(".seller-toy-price").value,
-    currency:row.querySelector(".seller-toy-currency").value,
-    image_url:row.querySelector(".seller-toy-image").value.trim(),
-    product_url:row.querySelector(".seller-toy-link").value.trim()
-  })).filter(t=>t.title||t.price||t.product_url);
-  if(!value("regStore")||!value("regOwner")||!value("regEmail")||!value("regUrl")||!country||!province||!city||!value("regPostal")) {
-    statusEl.style.color="#dc2626";statusEl.textContent="Please complete all seller and location fields.";return;
+  const provinceChoice=value("regProvince");
+  const cityChoice=value("regCity");
+  const province=provinceChoice==="__other__"?value("regProvinceOther"):provinceChoice;
+  const city=cityChoice==="__other__"?value("regCityOther"):cityChoice;
+  const payload={
+    store_name:value("regStore"), owner_name:value("regOwner"), email:value("regEmail"),
+    password:document.getElementById("regPassword").value,
+    country:value("regCountry"), province, city, postal_code:value("regPostal"),
+    store_address:value("regAddress"), store_url:value("regUrl")
+  };
+  if(!payload.store_name||!payload.owner_name||!payload.email||payload.password.length<10||!payload.country||!payload.city||!payload.store_address) {
+    setSellerStatus("regStatus","Please complete all required fields. Password must contain at least 10 characters."); return;
   }
-  if(!document.getElementById("sellerConfirm").checked){statusEl.style.color="#dc2626";statusEl.textContent="Please confirm that your business and product details are accurate.";return;}
-  if(!toys.length||toys.some(t=>!t.title||!t.price||Number(t.price)<=0||!t.product_url)){
-    statusEl.style.color="#dc2626";statusEl.textContent="Add at least one toy with a name, valid price, and product website link.";return;
+  if(!document.getElementById("sellerConfirm").checked) {
+    setSellerStatus("regStatus","Please confirm the seller rules and children's-toys-only policy."); return;
   }
   try {
-    const res=await fetch("/api/register-seller",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      store_name:value("regStore"),owner_name:value("regOwner"),email:value("regEmail"),country,province,city,postal_code:value("regPostal"),store_url:value("regUrl"),toys
-    })});
+    const res=await fetch("/api/register-seller",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const data=await res.json();
-    if(!res.ok){throw new Error(data.detail||data.error||"Registration failed.");}
-    statusEl.style.color="#166534";statusEl.textContent=data.message||"Your seller registration has been submitted for review.";
-  } catch(err){statusEl.style.color="#dc2626";statusEl.textContent="Registration error: "+err.message;}
+    if(!res.ok) throw new Error(data.detail||"Registration failed.");
+    sellerAccessToken=data.access_token; sessionStorage.setItem("toySellerToken",sellerAccessToken);
+    currentSeller=data.seller;
+    setSellerStatus("regStatus",data.message||"Account created.",true);
+    await loadSellerDashboard();
+    showPage("sellerDashboardPage","/seller-dashboard");
+  } catch(err) { setSellerStatus("regStatus","Registration error: "+err.message); }
+}
+
+async function loginSeller() {
+  const email=document.getElementById("loginEmail").value.trim();
+  const password=document.getElementById("loginPassword").value;
+  if(!email||!password){setSellerStatus("loginStatus","Enter your email and password.");return;}
+  try {
+    const res=await fetch("/api/seller/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.detail||"Sign in failed.");
+    sellerAccessToken=data.access_token; sessionStorage.setItem("toySellerToken",sellerAccessToken);
+    currentSeller=data.seller;
+    await loadSellerDashboard();
+    showPage("sellerDashboardPage","/seller-dashboard");
+  } catch(err){setSellerStatus("loginStatus",err.message);}
+}
+
+async function sellerApi(path, options={}) {
+  const response=await fetch(path,{...options,headers:{...sellerHeaders(),...(options.headers||{})}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.detail||data.message||"Request failed.");
+  return data;
+}
+
+async function loadSellerDashboard() {
+  if(!sellerAccessToken) return;
+  const profile=await sellerApi("/api/seller/profile");
+  currentSeller=profile.seller;
+  const result=await sellerApi("/api/seller/toys");
+  sellerToyCache=result.toys||[];
+  document.getElementById("dashStoreName").textContent=currentSeller.store_name;
+  document.getElementById("dashWelcome").textContent="Welcome, "+currentSeller.owner_name+". Your permitted toy listings publish automatically.";
+  document.getElementById("sellerAccountEmail").textContent="Signed in as "+currentSeller.email;
+  document.getElementById("dashTotalToys").textContent=sellerToyCache.length;
+  document.getElementById("dashPublishedToys").textContent=sellerToyCache.filter(t=>t.status==="published").length;
+  document.getElementById("dashOutOfStock").textContent=sellerToyCache.filter(t=>Number(t.quantity)===0).length;
+  fillSellerProfile();
+  renderSellerListings();
+}
+
+function showSellerSection(section) {
+  document.querySelectorAll(".seller-dash-section").forEach(el=>el.classList.remove("active"));
+  const map={overview:"dashOverview",listings:"dashListings",addToy:"dashAddToy",profile:"dashProfile",settings:"dashSettings",subscription:"dashSubscription"};
+  document.getElementById(map[section]||"dashOverview").classList.add("active");
+  document.querySelectorAll(".dashboard-nav button[data-dash]").forEach(btn=>btn.classList.toggle("active",btn.dataset.dash===section));
+}
+function openNewToyForm() {
+  document.getElementById("sellerToyForm").reset();
+  document.getElementById("editToyId").value="";
+  document.getElementById("toyQuantity").value="1";
+  document.getElementById("toyFormHeading").textContent="Add a New Toy";
+  document.getElementById("toyFormStatus").textContent="";
+  showSellerSection("addToy");
+}
+function renderSellerListings() {
+  const host=document.getElementById("sellerListings"); host.innerHTML="";
+  if(!sellerToyCache.length){host.textContent="You have not added any toys yet.";return;}
+  sellerToyCache.forEach(toy=>{
+    const row=document.createElement("div");row.className="seller-listing";
+    if(toy.image_url){const img=document.createElement("img");img.src=toy.image_url;img.alt=toy.title;img.onerror=()=>img.remove();row.appendChild(img);}
+    const meta=document.createElement("div");meta.className="listing-meta";
+    const title=document.createElement("strong");title.textContent=toy.title;meta.appendChild(title);
+    const details=document.createElement("div");details.className="field-help";
+    details.textContent=toy.price+" "+toy.currency+" · "+toy.category+" · "+toy.age_range+" · Stock: "+toy.quantity;
+    meta.appendChild(details);row.appendChild(meta);
+    const edit=document.createElement("button");edit.type="button";edit.className="btn-back";edit.textContent="Edit";edit.onclick=()=>editSellerToy(toy.id);row.appendChild(edit);
+    const del=document.createElement("button");del.type="button";del.className="btn-back";del.textContent="Delete";del.onclick=()=>deleteSellerToy(toy.id);row.appendChild(del);
+    host.appendChild(row);
+  });
+}
+function editSellerToy(id) {
+  const toy=sellerToyCache.find(t=>t.id===id);if(!toy)return;
+  document.getElementById("editToyId").value=toy.id;
+  document.getElementById("toyTitle").value=toy.title;
+  document.getElementById("toyDescription").value=toy.description||"";
+  document.getElementById("toyCategory").value=toy.category;
+  document.getElementById("toyAge").value=toy.age_range;
+  document.getElementById("toyPrice").value=toy.price;
+  document.getElementById("toyCurrency").value=toy.currency;
+  document.getElementById("toyQuantity").value=toy.quantity;
+  document.getElementById("toyImage").value=toy.image_url||"";
+  document.getElementById("toyProductUrl").value=toy.product_url||"";
+  document.getElementById("toyFormHeading").textContent="Edit Toy Listing";
+  document.getElementById("toyFormStatus").textContent="";
+  showSellerSection("addToy");
+}
+async function saveSellerToy(event) {
+  event.preventDefault();
+  const id=document.getElementById("editToyId").value;
+  const payload={
+    title:document.getElementById("toyTitle").value.trim(),
+    description:document.getElementById("toyDescription").value.trim(),
+    category:document.getElementById("toyCategory").value,
+    age_range:document.getElementById("toyAge").value,
+    price:document.getElementById("toyPrice").value,
+    currency:document.getElementById("toyCurrency").value,
+    quantity:Number(document.getElementById("toyQuantity").value||0),
+    image_url:document.getElementById("toyImage").value.trim(),
+    product_url:document.getElementById("toyProductUrl").value.trim()
+  };
+  try {
+    const data=await sellerApi(id?"/api/seller/toys/"+id:"/api/seller/toys",{
+      method:id?"PUT":"POST",body:JSON.stringify(payload)
+    });
+    document.getElementById("toyFormStatus").style.color="#166534";
+    document.getElementById("toyFormStatus").textContent=data.message;
+    await loadSellerDashboard();showSellerSection("listings");
+  } catch(err) {
+    document.getElementById("toyFormStatus").style.color="#dc2626";
+    document.getElementById("toyFormStatus").textContent=err.message;
+  }
+}
+async function deleteSellerToy(id) {
+  if(!confirm("Delete this toy listing?"))return;
+  try {await sellerApi("/api/seller/toys/"+id,{method:"DELETE"});await loadSellerDashboard();}
+  catch(err){alert(err.message);}
+}
+function fillSellerProfile() {
+  if(!currentSeller)return;
+  document.getElementById("profileStore").value=currentSeller.store_name||"";
+  document.getElementById("profileOwner").value=currentSeller.owner_name||"";
+  document.getElementById("profileCountry").value=currentSeller.country||"";
+  document.getElementById("profileProvince").value=currentSeller.province||"";
+  document.getElementById("profileCity").value=currentSeller.city||"";
+  document.getElementById("profilePostal").value=currentSeller.postal_code||"";
+  document.getElementById("profileAddress").value=currentSeller.store_address||"";
+  document.getElementById("profileWebsite").value=currentSeller.store_url||"";
+}
+async function saveSellerProfile(event) {
+  event.preventDefault();
+  const value=id=>document.getElementById(id).value.trim();
+  const payload={store_name:value("profileStore"),owner_name:value("profileOwner"),country:value("profileCountry"),
+    province:value("profileProvince"),city:value("profileCity"),postal_code:value("profilePostal"),
+    store_address:value("profileAddress"),store_url:value("profileWebsite")};
+  try {
+    const data=await sellerApi("/api/seller/profile",{method:"PUT",body:JSON.stringify(payload)});
+    currentSeller=data.seller;fillSellerProfile();
+    document.getElementById("profileStatus").style.color="#166534";
+    document.getElementById("profileStatus").textContent=data.message;
+  } catch(err){document.getElementById("profileStatus").style.color="#dc2626";document.getElementById("profileStatus").textContent=err.message;}
+}
+async function logoutSeller() {
+  try {if(sellerAccessToken) await sellerApi("/api/seller/logout",{method:"POST"});} catch(e) {}
+  sellerAccessToken="";currentSeller=null;sellerToyCache=[];sessionStorage.removeItem("toySellerToken");
+  showPage("sellerPage","/seller-registration");
 }
 
 function makeBadge(text, cssClass) {
@@ -888,8 +1196,9 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
 
     const img = document.createElement("img");
     img.className = "toy-img";
+    img.loading = "lazy";
     img.src = item.image_url || "";
-    img.alt = "Toy Photo";
+    img.alt = (item.title || "Toy") + " product image";
     img.referrerPolicy = "no-referrer";
     img.onerror = function() {
       this.onerror = null;
@@ -937,15 +1246,23 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     const btn = document.createElement("a");
     btn.className = "btn-buy";
     btn.textContent = item.seller_type === "Registered Seller" ? "View seller product ↗" : "View retailer offer ↗";
-    btn.href = item.buy_link || "#";
     btn.target = "_blank";
     btn.rel = "noopener noreferrer sponsored";
-    if (!item.buy_link || !/^https:\/\//i.test(item.buy_link)) {
+    if (item.buy_link && /^https?:\/\//i.test(item.buy_link)) {
+      btn.href = item.buy_link;
+      btn.textContent = item.seller_type === "Registered Seller" ? "View product details ↗" : "View retailer offer ↗";
+      btn.title = "Opens the seller or retailer product page. Confirm stock, delivery and final price before paying.";
+    } else if (item.seller_type === "Registered Seller" && item.seller_email) {
+      btn.href = "mailto:" + item.seller_email;
+      btn.target = "_self";
+      btn.rel = "nofollow";
+      btn.textContent = "Contact seller";
+      btn.title = "Email the seller to confirm availability and arrange the purchase.";
+    } else {
       btn.removeAttribute("href");
       btn.textContent = "Retailer link unavailable";
       btn.style.opacity = "0.6";
     }
-    btn.title = "Opens the retailer's product page in a new tab. Checkout and shipping are handled by the retailer.";
     footer.appendChild(btn);
     body.appendChild(footer);
     card.appendChild(body);
@@ -966,8 +1283,10 @@ function filterInternationalOffers() {
 
 async function fetchLiveToys() {
   const country = document.getElementById("countrySel").value;
-  const province = document.getElementById("provinceSel").value;
-  const city = document.getElementById("citySel").value;
+  const provinceChoice = document.getElementById("provinceSel").value;
+  const cityChoice = document.getElementById("citySel").value;
+  const province = provinceChoice === "__other__" ? document.getElementById("provinceOther").value.trim() : provinceChoice;
+  const city = cityChoice === "__other__" ? document.getElementById("cityOther").value.trim() : cityChoice;
   const postal = document.getElementById("postalInput").value.trim();
   const query = document.getElementById("queryInput").value.trim() || "Educational Toy";
   const age = document.getElementById("ageSel").value;
@@ -1036,11 +1355,21 @@ async function fetchLiveToys() {
   }
 }
 
-window.onload = function() {
+window.onload = async function() {
   const q = document.getElementById("queryInput");
   if (q) q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fetchLiveToys(); } });
   initCountries();
   buildToyDictionary();
+  const initialPage = pageFromPath(window.location.pathname);
+  if (initialPage === "sellerDashboardPage" && sellerAccessToken) {
+    try { await loadSellerDashboard(); showPage("sellerDashboardPage"); }
+    catch (error) { sessionStorage.removeItem("toySellerToken"); sellerAccessToken=""; showPage("sellerPage"); }
+  } else if (initialPage === "sellerDashboardPage") {
+    showPage("sellerPage", "/seller-registration");
+  } else {
+    document.querySelectorAll(".page-section").forEach(el=>el.classList.remove("active"));
+    document.getElementById(initialPage)?.classList.add("active");
+  }
 };
 </script>
 </body>
