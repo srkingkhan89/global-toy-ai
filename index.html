@@ -663,22 +663,32 @@ function setSelectOptions(select, values, placeholder) {
   });
 }
 
+function getLocationFallbackCountry(country) {
+  const key = String(country || "").trim().toUpperCase();
+  if (["KSA", "SAUDI ARABIA", "KINGDOM OF SAUDI ARABIA"].includes(key)) return "KINGDOM OF SAUDI ARABIA";
+  return key;
+}
+
 async function updateProvinces() {
   const country = document.getElementById("countrySel").value;
+  const fallbackCountry = getLocationFallbackCountry(country);
   const provinceSel = document.getElementById("provinceSel");
   const citySel = document.getElementById("citySel");
   setSelectOptions(provinceSel, [], "Loading provinces / states...");
   setSelectOptions(citySel, [], "Choose a province / state first");
+  let names = [];
   try {
     const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/states");
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Location lookup unavailable");
-    const names = data.states || [];
-    setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No province list available");
+    names = data.states || [];
   } catch (error) {
-    const fallback = Object.keys(worldData[country] || {});
-    setSelectOptions(provinceSel, fallback, fallback.length ? "Select province / state" : "Select province / state manually unavailable");
+    console.warn("Using saved province list for", country, error);
   }
+  // Some location providers return HTTP 200 with an empty list. Use the curated
+  // country directory in that case too, not only when fetch throws an error.
+  if (!names.length) names = Object.keys(worldData[fallbackCountry] || {});
+  setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No province list available");
 }
 
 async function updateCities() {
@@ -691,10 +701,11 @@ async function updateCities() {
     const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/cities?state=" + encodeURIComponent(province));
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "City lookup unavailable");
-    const names = data.cities || [];
+    let names = data.cities || [];
+    if (!names.length) names = Object.keys((worldData[getLocationFallbackCountry(country)] || {})[province] || {});
     setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
   } catch (error) {
-    const names = Object.keys((worldData[country] || {})[province] || {});
+    const names = Object.keys((worldData[getLocationFallbackCountry(country)] || {})[province] || {});
     setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
   }
 }
