@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: global-ai-toy-finder
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: global-ai-toy-finder-db
+          property: connectionString
+      - key: SERPAPI_KEY
+        sync: false
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: "*"
+databases:
+  - name: global-ai-toy-finder-db
+    plan: basic-256mb
