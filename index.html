@@ -15,15 +15,17 @@
     line-height: 1.5;
   }
   .navbar {
-    background: #101828; color: #fff; padding: 12px 24px;
-    display: flex; justify-content: space-between; align-items: center;
-    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    background: rgba(10, 22, 42, .96); color: #fff; padding: 15px clamp(16px, 4vw, 54px);
+    display: flex; justify-content: space-between; align-items: center; gap: 18px;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 8px 28px rgba(8,20,38,.22);
+    backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.12);
   }
-  .brand-logo { font-size: 18px; font-weight: 800; color: #a7f3d0; cursor: pointer; }
+  .brand-logo { font-size: 20px; letter-spacing: -.5px; font-weight: 900; color: #fff; cursor: pointer; display:flex; align-items:center; gap:10px; }
+  .brand-logo:before { content:"✦"; display:grid; place-items:center; width:36px; height:36px; border-radius:12px; color:#071b2d; background:linear-gradient(135deg,#a7f3d0,#67e8f9); box-shadow:0 5px 18px rgba(103,232,249,.25); }
   .nav-actions { display: flex; gap: 12px; align-items: center; }
   .btn-seller-reg {
-    background: #f59e0b; color: #fff; border: none; padding: 8px 16px;
-    border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #172033; border: 0; padding: 10px 17px;
+    border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow:0 5px 15px rgba(245,158,11,.22);
   }
   .btn-seller-reg:hover { background: #d97706; }
   .menu-wrap { position: relative; display: inline-block; }
@@ -43,15 +45,17 @@
   .dropdown-content a:hover { background: #f5ebe0; }
   .show-menu { display: block; }
   .hero {
-    background: linear-gradient(120deg, #101828 0%, #174b70 55%, #087e75 100%);
-    color: #fff; padding: 32px 20px 64px 20px; text-align: center;
+    position:relative; overflow:hidden; isolation:isolate;
+    background: radial-gradient(circle at 16% 15%,rgba(34,211,238,.22),transparent 30%), radial-gradient(circle at 86% 5%,rgba(52,211,153,.2),transparent 27%), linear-gradient(118deg,#071629 0%,#123c62 52%,#075e59 100%);
+    color: #fff; padding: 58px 20px 82px; text-align: center;
   }
-  .hero h1 { font-size: 30px; font-weight: 800; margin-bottom: 6px; }
-  .hero p { font-size: 14px; opacity: 0.94; max-width: 740px; margin: 0 auto 14px auto; }
+  .hero:after { content:""; position:absolute; z-index:-1; width:460px; height:460px; border:1px solid rgba(255,255,255,.10); border-radius:50%; right:-130px; bottom:-330px; box-shadow:0 0 0 42px rgba(255,255,255,.025),0 0 0 90px rgba(255,255,255,.02); }
+  .hero h1 { font-size: clamp(32px,5vw,48px); line-height:1.08; letter-spacing:-1.4px; font-weight: 900; margin-bottom: 12px; }
+  .hero p { font-size: 15px; opacity: .9; max-width: 760px; margin: 0 auto 22px; }
   .wallet-pill {
     display: inline-flex; align-items: center; gap: 12px;
-    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.32);
-    padding: 8px 20px; border-radius: 50px; font-size: 13px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    padding: 10px 20px; border-radius: 50px; font-size: 13px; backdrop-filter:blur(10px);
   }
   .wallet-pill strong { font-size: 17px; color: #a7f3d0; }
   .main-wrap { max-width: 1150px; margin: -40px auto 45px auto; padding: 0 18px; }
@@ -69,9 +73,15 @@
   }
   .field input:focus, .field select:focus { outline: none; border-color: #6d4c41; background: #fff; }
   .btn-search {
-    background: linear-gradient(135deg, #6d4c41, #4e342e); color: #fff; border: none;
-    padding: 13px 28px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg,#0f766e,#0e7490); color: #fff; border: none;
+    padding: 14px 28px; border-radius: 11px; font-size: 15px; font-weight: 800; cursor: pointer;
+    box-shadow:0 8px 20px rgba(14,116,144,.2); transition:transform .18s,box-shadow .18s;
   }
+  .btn-search:hover { transform:translateY(-2px); box-shadow:0 12px 25px rgba(14,116,144,.28); }
+  .panel-card { border-color:#e3eaf2; box-shadow:0 18px 45px rgba(22,45,75,.10); }
+  .field label { color:#334155; }
+  .field input,.field select { border-color:#d4deea; border-radius:11px; }
+  .field input:focus,.field select:focus { border-color:#0891b2; box-shadow:0 0 0 3px rgba(8,145,178,.10); }
   .btn-back {
     background: #efebe9; color: #3e2723; border: 1px solid #bcaaa4;
     padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 16px;
@@ -105,7 +115,9 @@
   .b-spec { background: #ede7f6; color: #4527a0; }
   .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #efebe9; padding-top: 10px; }
   .delivery-txt { font-size: 12px; color: #6d4c41; }
-  .btn-buy { background: #e65100; color: #fff; border: none; padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-buy { display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#0f766e,#0e7490); color:#fff; border:0; padding:10px 14px; border-radius:9px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; text-decoration:none; box-shadow:0 4px 12px rgba(14,116,144,.16); }
+  .btn-buy:hover { filter:brightness(1.08); transform:translateY(-1px); }
+  @media(max-width:600px) { .navbar {padding:12px 14px; flex-wrap:wrap;} .brand-logo {font-size:16px;} .nav-actions {gap:7px;} .btn-seller-reg,.btn-menu {padding:8px 10px;font-size:12px;} .hero {padding:42px 16px 66px;} .card {align-items:flex-start; padding:13px; gap:10px;} .toy-img {width:82px;height:82px;} }
   .btn-insta { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
   .btn-intl { background: #1565c0; }
   .page-section { display: none; }
@@ -143,7 +155,7 @@
 
 <div class="hero">
   <h1>Global AI Toy Finder</h1>
-  <p>Segregated Local &amp; International Price Comparison Search toy stores across local and international markets. Enter any city and postal code.</p>
+  <p>Discover toys from local and international retailers. Compare listings, prices and product details in one place.</p>
   <div class="wallet-pill">
     <span>Marketplace commission rate:</span>
     <strong>5% · Commission reporting in CAD</strong>
@@ -162,11 +174,11 @@
         </div>
         <div class="field">
           <label>Province / State / Emirate</label>
-          <input id="provinceSel" list="provinceSuggestions" placeholder="Enter province / state"><datalist id="provinceSuggestions"></datalist>
+          <select id="provinceSel" onchange="updateCities()"><option value="">Select province / state</option></select>
         </div>
         <div class="field">
           <label>City</label>
-          <input id="citySel" list="citySuggestions" placeholder="Enter any city"><datalist id="citySuggestions"></datalist>
+          <select id="citySel"><option value="">Select city</option></select>
         </div>
         <div class="field">
           <label>Full Postal / ZIP Code</label>
@@ -567,39 +579,60 @@ function buildToyDictionary() {
 function initCountries() {
   const cSel = document.getElementById("countrySel");
   const regCSel = document.getElementById("regCountry");
-  cSel.innerHTML = "";
-  regCSel.innerHTML = "";
-
+  cSel.innerHTML = ""; regCSel.innerHTML = "";
   const extraCountries = ["GERMANY","FRANCE","SPAIN","NETHERLANDS","IRELAND","NEW ZEALAND","JAPAN","SOUTH KOREA","CHINA","MEXICO","SOUTH AFRICA","SWEDEN","SWITZERLAND","TURKEY","THAILAND","VIETNAM","POLAND","PORTUGAL","BELGIUM","ARGENTINA","CHILE","COLOMBIA","EGYPT","NIGERIA"];
   const countryNames = Array.from(new Set(Object.keys(worldData).concat(extraCountries))).sort();
-  countryNames.forEach(function(country) {
-    const opt1 = document.createElement("option");
-    opt1.value = country;
-    opt1.textContent = country;
-    cSel.appendChild(opt1);
-
-    const opt2 = document.createElement("option");
-    opt2.value = country;
-    opt2.textContent = country;
-    regCSel.appendChild(opt2);
+  countryNames.forEach(country => {
+    [cSel, regCSel].forEach(sel => { const opt=document.createElement("option"); opt.value=country; opt.textContent=country; sel.appendChild(opt); });
   });
-  cSel.value = "CANADA";
-  regCSel.value = "CANADA";
+  cSel.value = "CANADA"; regCSel.value = "CANADA";
   updateProvinces();
 }
 
-function updateProvinces() {
-  const country = document.getElementById("countrySel").value;
-  const list = document.getElementById("provinceSuggestions");
-  if (list) {
-    list.innerHTML = "";
-    Object.keys(worldData[country] || {}).forEach(prov => { const o=document.createElement("option"); o.value=prov; list.appendChild(o); });
-  }
-  const cityList = document.getElementById("citySuggestions");
-  if (cityList) cityList.innerHTML = "";
+function setSelectOptions(select, values, placeholder) {
+  select.innerHTML = "";
+  const first = document.createElement("option"); first.value=""; first.textContent=placeholder; select.appendChild(first);
+  [...new Set(values)].filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(value => {
+    const option=document.createElement("option"); option.value=value; option.textContent=value; select.appendChild(option);
+  });
 }
-function updateCities() { updatePostalSample(); }
-function updatePostalSample() { /* Postal codes vary by street and building; never autofill a guessed code. */ }
+
+async function updateProvinces() {
+  const country = document.getElementById("countrySel").value;
+  const provinceSel = document.getElementById("provinceSel");
+  const citySel = document.getElementById("citySel");
+  setSelectOptions(provinceSel, [], "Loading provinces / states...");
+  setSelectOptions(citySel, [], "Choose a province / state first");
+  try {
+    const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/states");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Location lookup unavailable");
+    const names = data.states || [];
+    setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No province list available");
+  } catch (error) {
+    const fallback = Object.keys(worldData[country] || {});
+    setSelectOptions(provinceSel, fallback, fallback.length ? "Select province / state" : "Select province / state manually unavailable");
+  }
+}
+
+async function updateCities() {
+  const country = document.getElementById("countrySel").value;
+  const province = document.getElementById("provinceSel").value;
+  const citySel = document.getElementById("citySel");
+  if (!province) { setSelectOptions(citySel, [], "Choose a province / state first"); return; }
+  setSelectOptions(citySel, [], "Loading cities...");
+  try {
+    const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/cities?state=" + encodeURIComponent(province));
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "City lookup unavailable");
+    const names = data.cities || [];
+    setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
+  } catch (error) {
+    const names = Object.keys((worldData[country] || {})[province] || {});
+    setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
+  }
+}
+function updatePostalSample() { /* Postal codes are address-specific and must be entered/verified by the shopper. */ }
 
 async function submitSellerRegistration() {
   const storeName = document.getElementById("regStore").value.trim();
@@ -722,14 +755,18 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     deliv.textContent = item.delivery;
     footer.appendChild(deliv);
 
-    const btn = document.createElement("button");
-    btn.type = "button";
+    const btn = document.createElement("a");
     btn.className = "btn-buy";
-    btn.textContent = "Marketplace checkout coming soon";
-    btn.disabled = true;
-    btn.title = "This third-party search listing is not yet a checkout-enabled marketplace product.";
-    btn.style.opacity = "0.65";
-    btn.style.cursor = "not-allowed";
+    btn.textContent = "View retailer offer ↗";
+    btn.href = item.buy_link || "#";
+    btn.target = "_blank";
+    btn.rel = "noopener noreferrer sponsored";
+    if (!item.buy_link || !/^https:\/\//i.test(item.buy_link)) {
+      btn.removeAttribute("href");
+      btn.textContent = "Retailer link unavailable";
+      btn.style.opacity = "0.6";
+    }
+    btn.title = "Opens the retailer's product page in a new tab. Checkout and shipping are handled by the retailer.";
     footer.appendChild(btn);
     body.appendChild(footer);
     card.appendChild(body);
