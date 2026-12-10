@@ -12,7 +12,7 @@
     background-image: radial-gradient(circle at 10% 10%, #e8f0ff 0, transparent 28%), radial-gradient(circle at 90% 0%, #e9fbf5 0, transparent 25%);
     background-repeat: no-repeat;
     color: #3e2723;
-    line-height: 1.2;
+    line-height: 1.5;
   }
   .navbar {
     background: rgba(10, 22, 42, .96); color: #fff; padding: 15px clamp(16px, 4vw, 54px);
@@ -130,6 +130,52 @@
     border-radius: 9px; margin: 14px 0; display: flex; gap: 10px; align-items: flex-start;
   }
   .agree-box input { width: auto; margin-top: 4px; transform: scale(1.2); }
+
+  /* Accessible location dropdowns: prevent blue focus styling from obscuring controls. */
+  .field select,
+  #countrySel, #provinceSel, #citySel {
+    display: block !important;
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 11px 42px 11px 13px;
+    color: #172033 !important;
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+    font: inherit;
+    line-height: 1.35;
+    -webkit-appearance: menulist;
+    appearance: auto;
+    box-shadow: none;
+  }
+  .field select:focus,
+  #countrySel:focus, #provinceSel:focus, #citySel:focus {
+    outline: 2px solid #94a3b8 !important;
+    outline-offset: 1px;
+    border-color: #64748b !important;
+    box-shadow: none !important;
+  }
+  .field select option,
+  #countrySel option, #provinceSel option, #citySel option {
+    color: #172033 !important;
+    background: #ffffff !important;
+    font-weight: 500;
+  }
+  .field select:disabled,
+  #provinceSel:disabled, #citySel:disabled {
+    color: #64748b !important;
+    background-color: #f1f5f9 !important;
+    cursor: not-allowed;
+  }
+  .grid-row, .field { min-width: 0; }
+
 </style>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
