@@ -1,4 +1,4 @@
-import os, re, secrets, hashlib
+import os, re, secrets, hashlib, logging
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
@@ -56,6 +56,7 @@ class CommissionEntry(Base):
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="Global AI Toy Finder API", version="2.0.0")
+logger = logging.getLogger("global_toy_finder.search")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-Admin-Key"])
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
@@ -214,56 +215,78 @@ def search_toys(query: str = Query(..., min_length=2, max_length=120), country: 
     base_query = " ".join(x for x in terms if x)
     endpoint = "https://serpapi.com/search.json"
 
-    # Search the selected country plus a set of distinct overseas shopping markets.
-    # Google Shopping's market is not proof that a seller ships to the buyer.
+    # Search the selected country plus only Google Shopping markets supported by SerpApi.
+    # A market failure must never cancel successful results from other countries.
+    supported_gl = {
+        "ai", "ar", "aw", "au", "at", "be", "bm", "br", "io", "ca", "ky", "cl",
+        "cx", "cc", "co", "cz", "dk", "fk", "fi", "fr", "gf", "pf", "tf", "de",
+        "gr", "gp", "hm", "hk", "hu", "in", "id", "ie", "it", "jp", "kr", "my",
+        "mq", "yt", "mx", "ms", "nl", "nc", "nz", "nf", "no", "ph", "pl", "pt",
+        "re", "ro", "ru", "pm", "sa", "sg", "sk", "za", "gs", "es", "se", "ch",
+        "tw", "th", "tk", "tr", "tc", "ua", "ae", "uk", "gb", "us", "vn", "vg", "wf"
+    }
+    if local_cfg[0] not in supported_gl:
+        raise HTTPException(422, f"Google Shopping does not currently support the {country} market. Please choose a supported country.")
+
     markets = [(country_key, local_cfg, "local")]
     seen = {local_cfg[0]}
     for name, cfg in COUNTRY_SEARCH.items():
-        if cfg[0] not in seen:
+        if cfg[0] in supported_gl and cfg[0] not in seen:
             markets.append((name, cfg, "international"))
             seen.add(cfg[0])
 
-    local, international = [], []
+    local, international, failed_markets = [], [], []
     def search_market(market):
         market_name, (gl, domain, currency), bucket = market
-        params = {"engine":"google_shopping", "q":base_query, "gl":gl, "google_domain":domain,
+        params = {"engine":"google_shopping", "q":base_query, "gl":gl,
                   "hl":"en", "api_key":SERPAPI_KEY, "num":10}
-        resp = requests.get(endpoint, params=params, timeout=25)
-        resp.raise_for_status()
-        data = resp.json()
-        found = []
-        if data.get("error"):
-            return market_name, bucket, found
-        for item in data.get("shopping_results", [])[:10]:
-            price = item.get("price")
-            amount = item.get("extracted_price")
-            link = item.get("link") or item.get("product_link")
-            if not price or amount is None or not link or not link.startswith("https://"):
+        try:
+            resp = requests.get(endpoint, params=params, timeout=25)
+            resp.raise_for_status()
+            data = resp.json()
+            if data.get("error"):
+                return market_name, bucket, [], str(data.get("error"))
+            found = []
+            for item in data.get("shopping_results", [])[:10]:
+                price = item.get("price")
+                amount = item.get("extracted_price")
+                link = item.get("link") or item.get("product_link")
+                if not price or amount is None or not link or not link.startswith("https://"):
+                    continue
+                found.append({"title":item.get("title", "Product listing"),
+                    "seller":item.get("source", "Retailer"), "price":price,
+                    "extracted_price":amount, "currency":item.get("currency", currency),
+                    "market":market_name, "delivery":"Shipping to your postal code is not verified; check retailer.",
+                    "city_badge":("Selected country market: " if bucket == "local" else "International search market: ") + market_name,
+                    "image_url":item.get("thumbnail", ""), "buy_link":link,
+                    "seller_type":"Retailer", "age_category":age, "metal_years":metal})
+            return market_name, bucket, found, None
+        except (requests.RequestException, ValueError, TypeError) as exc:
+            return market_name, bucket, [], str(exc)
+
+    # Parallel lookups; failed overseas markets are skipped, not fatal to the search.
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        for market_name, bucket, found, error in pool.map(search_market, markets):
+            if error:
+                failed_markets.append(market_name)
+                logger.warning("Shopping search failed for market %s: %s", market_name, error)
                 continue
-            found.append({"title":item.get("title", "Product listing"),
-                "seller":item.get("source", "Retailer"), "price":price,
-                "extracted_price":amount, "currency":item.get("currency", currency),
-                "market":market_name, "delivery":"Shipping to your postal code is not verified; check retailer.",
-                "city_badge":("Selected country market: " if bucket == "local" else "International search market: ") + market_name,
-                "image_url":item.get("thumbnail", ""), "buy_link":link,
-                "seller_type":"Retailer", "age_category":age, "metal_years":metal})
-        return market_name, bucket, found
-    try:
-        # Parallel market lookups keep broad country coverage practical in response time.
-        with ThreadPoolExecutor(max_workers=10) as pool:
-            for market_name, bucket, found in pool.map(search_market, markets):
-                (local if bucket == "local" else international).extend(found)
-        if not local and not international:
-            return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
-                    "local_offers":[], "international_offers":[],
-                    "note":"No matching priced listings were returned. Try a broader toy name."}
-        available_countries = sorted({item["market"] for item in international})
+            (local if bucket == "local" else international).extend(found)
+
+    available_countries = sorted({item["market"] for item in international})
+    note = "International country choices are shown only when that country's shopping search returned matching priced listings. Prices remain in the retailer's displayed currency; shipping and final landed cost must be confirmed with the retailer."
+    if failed_markets:
+        note += f" Some international markets were temporarily unavailable ({len(failed_markets)} skipped); successful country results are still shown."
+    if not local and not international:
+        empty_note = "No matching priced listings were returned. Try a broader toy name."
+        if failed_markets:
+            empty_note += " Some shopping markets could not be reached; please try again shortly."
         return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
-                "local_offers":local, "international_offers":international,
-                "international_countries":available_countries,
-                "note":"International country choices are shown only when that country's shopping search returned matching priced listings. Prices remain in the retailer's displayed currency; shipping and final landed cost must be confirmed with the retailer."}
-    except requests.RequestException:
-        raise HTTPException(502, "One or more shopping markets could not be reached. Please try again.")
+                "local_offers":[], "international_offers":[],
+                "international_countries":[], "note":empty_note}
+    return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
+            "local_offers":local, "international_offers":international,
+            "international_countries":available_countries, "note":note}
 
 @app.post("/api/admin/sellers/{seller_id}/status")
 def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_key: Optional[str] = Header(default=None)):
