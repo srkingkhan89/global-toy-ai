@@ -20,19 +20,39 @@
     position: sticky; top: 0; z-index: 100; box-shadow: 0 8px 28px rgba(8,20,38,.22);
     backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.12);
   }
-  .brand-logo { grid-column:2; justify-self:center; font-family: Georgia, 'Palatino Linotype', serif; font-size: clamp(20px,2.2vw,29px); letter-spacing: 1.2px; font-weight: 900; cursor:pointer; display:flex; align-items:center; gap:10px; background:linear-gradient(180deg,#fff9df 0%,#d9d2bd 24%,#fff 42%,#a8a08c 58%,#f5e8bd 76%,#b8a77c 100%); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:0 2px 12px rgba(235,218,165,.18); white-space:nowrap;
-  .brand-logo:before { content:"✦"; display:grid; place-items:center; width:36px; height:36px; border-radius:12px; color:#071b2d; background:linear-gradient(135deg,#a7f3d0,#67e8f9); box-shadow:0 5px 18px rgba(103,232,249,.25); }
-  .nav-actions { grid-column:3; justify-self:end; display:flex; gap:12px; align-items:center; }
+  .brand-logo {
+    grid-column: 2; justify-self: center; position: relative;
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 7px 17px 7px 9px; border-radius: 15px;
+    border: 1px solid rgba(226,232,240,.20);
+    background: linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 7px 22px rgba(0,0,0,.18);
+    font-family: 'Arial Black', 'Trebuchet MS', sans-serif;
+    font-size: clamp(19px,2.15vw,28px); line-height: 1;
+    letter-spacing: .7px; font-weight: 900; cursor: pointer; white-space: nowrap;
+    background-clip: padding-box;
+  }
+  .brand-logo:before {
+    content: "✦"; flex: 0 0 39px; width: 39px; height: 39px;
+    display: grid; place-items: center; border-radius: 12px;
+    color: #09233a; font-family: Georgia,serif; font-size: 25px;
+    background: linear-gradient(145deg,#f8fafc 0%,#cbd5e1 35%,#94a3b8 62%,#f8fafc 100%);
+    border: 1px solid rgba(255,255,255,.65);
+    box-shadow: 0 3px 12px rgba(0,0,0,.25), inset 0 1px 2px #fff;
+  }
+  .brand-logo { color: #f8fafc; text-shadow: 0 1px 0 #64748b, 0 2px 10px rgba(255,255,255,.22); }
+  .nav-actions { grid-column: 3; justify-self: end; display: flex; gap: 12px; align-items: center; }
   .btn-seller-reg {
     background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #172033; border: 0; padding: 10px 17px;
-    border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow:0 5px 15px rgba(245,158,11,.22);
+    border-radius: 11px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow:0 5px 15px rgba(245,158,11,.22); transition:transform .18s,box-shadow .18s;
   }
-  .btn-seller-reg:hover { background: #d97706; }
+  .btn-seller-reg:hover { background: #d97706; transform:translateY(-1px); box-shadow:0 8px 20px rgba(245,158,11,.30); }
   .menu-wrap { position: relative; display: inline-block; }
   .btn-menu {
     background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3);
-    padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer;
+    padding: 9px 16px; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer; transition:background .18s,border-color .18s;
   }
+  .btn-menu:hover { background:rgba(255,255,255,.24); border-color:rgba(255,255,255,.48); }
   .dropdown-content {
     display: none; position: absolute; right: 0; top: 40px; background: #fffdf9;
     min-width: 220px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); border-radius: 10px;
@@ -117,7 +137,7 @@
   .delivery-txt { font-size: 12px; color: #6d4c41; }
   .btn-buy { display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#0f766e,#0e7490); color:#fff; border:0; padding:10px 14px; border-radius:9px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; text-decoration:none; box-shadow:0 4px 12px rgba(14,116,144,.16); }
   .btn-buy:hover { filter:brightness(1.08); transform:translateY(-1px); }
-  @media(max-width:600px) { .navbar {padding:12px 14px; grid-template-columns:1fr auto;} .brand-logo {grid-column:1;justify-self:start;font-size:16px;} .nav-actions {grid-column:2;gap:7px;} .btn-seller-reg,.btn-menu {padding:8px 10px;font-size:12px;} .hero {padding:42px 16px 66px;} .card {align-items:flex-start; padding:13px; gap:10px;} .toy-img {width:82px;height:82px;} }
+  @media(max-width:600px) { .navbar {padding:10px 12px; grid-template-columns:1fr auto; gap:8px;} .brand-logo {grid-column:1;justify-self:start;font-size:14px;letter-spacing:.2px;padding:5px 9px 5px 6px;gap:7px;border-radius:12px;} .brand-logo:before {flex-basis:30px;width:30px;height:30px;border-radius:9px;font-size:19px;} .nav-actions {grid-column:2;gap:6px;} .btn-seller-reg,.btn-menu {padding:8px 9px;font-size:11px;} .hero {padding:42px 16px 66px;} .card {align-items:flex-start; padding:13px; gap:10px;} .toy-img {width:82px;height:82px;} }
   .btn-insta { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
   .btn-intl { background: #1565c0; }
   .page-section { display: none; }
