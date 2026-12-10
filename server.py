@@ -72,6 +72,18 @@ COUNTRY_SEARCH = {
     "NEPAL": ("np", "google.com.np", "NPR"), "PHILIPPINES": ("ph", "google.com.ph", "PHP"),
     "INDONESIA": ("id", "google.co.id", "IDR"), "SRI LANKA": ("lk", "google.lk", "LKR"),
     "GREENLAND": ("gl", "google.gl", "DKK"), "MALDIVES": ("mv", "google.mv", "MVR"),
+    "GERMANY": ("de", "google.de", "EUR"), "FRANCE": ("fr", "google.fr", "EUR"),
+    "SPAIN": ("es", "google.es", "EUR"), "NETHERLANDS": ("nl", "google.nl", "EUR"),
+    "IRELAND": ("ie", "google.ie", "EUR"), "NEW ZEALAND": ("nz", "google.co.nz", "NZD"),
+    "JAPAN": ("jp", "google.co.jp", "JPY"), "SOUTH KOREA": ("kr", "google.co.kr", "KRW"),
+    "CHINA": ("cn", "google.com", "CNY"), "MEXICO": ("mx", "google.com.mx", "MXN"),
+    "SOUTH AFRICA": ("za", "google.co.za", "ZAR"), "SWEDEN": ("se", "google.se", "SEK"),
+    "SWITZERLAND": ("ch", "google.ch", "CHF"), "TURKEY": ("tr", "google.com.tr", "TRY"),
+    "THAILAND": ("th", "google.co.th", "THB"), "VIETNAM": ("vn", "google.com.vn", "VND"),
+    "POLAND": ("pl", "google.pl", "PLN"), "PORTUGAL": ("pt", "google.pt", "EUR"),
+    "BELGIUM": ("be", "google.be", "EUR"), "ARGENTINA": ("ar", "google.com.ar", "ARS"),
+    "CHILE": ("cl", "google.cl", "CLP"), "COLOMBIA": ("co", "google.com.co", "COP"),
+    "EGYPT": ("eg", "google.com.eg", "EGP"), "NIGERIA": ("ng", "google.com.ng", "NGN"),
 }
 AGE_KEYWORDS = {"0-3 Years":"baby toddler 0-3 years", "4-7 Years":"kids 4-7 years", "8-12 Years":"kids 8-12 years", "13-17 Years":"teen 13-17 years", "18+ Years":"adult collector 18+"}
 MATERIAL_KEYWORDS = {"Educational Toys":"educational STEM learning", "Baby Toys":"baby infant sensory", "Mind Testing Toys":"brain teaser puzzle logic", "Die-Cast Metal (3+ Yrs)":"die-cast metal", "Stainless Steel (8+ Yrs)":"stainless steel", "Collector Alloy (18+ Yrs)":"collector alloy", "BPA-Free Plastic (0+ Yrs)":"BPA-free plastic"}
@@ -146,36 +158,62 @@ def register_seller(payload: SellerRegistration):
         db.close()
 
 @app.get("/api/search-toys")
-def search_toys(query: str = Query("car", min_length=2, max_length=120), country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "", age: str = "All", metal: str = "All"):
+def search_toys(query: str = Query(..., min_length=2, max_length=120), country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "", age: str = "All", metal: str = "All"):
     if not SERPAPI_KEY:
-        raise HTTPException(503, "Product search is not configured yet. Add SERPAPI_KEY in Render environment variables.")
-    cfg = COUNTRY_SEARCH.get(country.upper(), COUNTRY_SEARCH["CANADA"])
-    gl, domain, local_currency = cfg
-    terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, ""), city.strip(), province.strip(), country]
-    q = " ".join(x for x in terms if x)
+        raise HTTPException(503, "Product search is not configured. Add SERPAPI_KEY in your Render environment variables, then redeploy.")
+    country_key = country.strip().upper()
+    local_cfg = COUNTRY_SEARCH.get(country_key)
+    if not local_cfg:
+        raise HTTPException(422, f"Search market is not configured for {country}. Please choose another country.")
+    terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, "")]
+    base_query = " ".join(x for x in terms if x)
     endpoint = "https://serpapi.com/search.json"
+
+    # Search the selected country plus a set of distinct overseas shopping markets.
+    # Google Shopping's market is not proof that a seller ships to the buyer.
+    markets = [(country_key, local_cfg, "local")]
+    overseas = [("UNITED STATES", "us"), ("UNITED KINGDOM", "uk"), ("GERMANY", "de"),
+                ("AUSTRALIA", "au"), ("JAPAN", "jp"), ("INDIA", "in")]
+    seen = {local_cfg[0]}
+    for name, code in overseas:
+        cfg = COUNTRY_SEARCH.get(name)
+        if cfg and cfg[0] not in seen:
+            markets.append((name, cfg, "international")); seen.add(cfg[0])
+        if len(markets) >= 5: break
+
+    local, international = [], []
     try:
-        resp = requests.get(endpoint, params={"engine":"google_shopping", "q":q, "gl":gl, "google_domain":domain, "hl":"en", "api_key":SERPAPI_KEY}, timeout=20)
-        resp.raise_for_status(); data = resp.json()
-        if data.get("error"):
-            raise HTTPException(502, "Product search provider returned an error.")
-        local, international = [], []
-        for item in data.get("shopping_results", [])[:20]:
-            price = item.get("price")
-            amount = item.get("extracted_price")
-            if not price or amount is None:
+        for market_name, (gl, domain, currency), bucket in markets:
+            params = {"engine":"google_shopping", "q":base_query, "gl":gl, "google_domain":domain,
+                      "hl":"en", "api_key":SERPAPI_KEY, "num":10}
+            resp = requests.get(endpoint, params=params, timeout=25)
+            resp.raise_for_status()
+            data = resp.json()
+            if data.get("error"):
                 continue
-            link = item.get("link") or item.get("product_link")
-            if not link or not link.startswith("https://"):
-                continue
-            offer = {"title":item.get("title", "Product listing"), "seller":item.get("source", "Retailer"), "price":price, "extracted_price":amount, "currency":item.get("currency", local_currency), "delivery":"Check retailer for delivery availability", "city_badge":"Search result — shipping destination not verified", "image_url":item.get("thumbnail", ""), "buy_link":link, "seller_type":"Retailer", "age_category":age, "metal_years":metal}
-            # Search provider does not reliably expose seller shipping origin; avoid inventing local/international status.
-            local.append(offer)
-        return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x), "local_offers":local, "international_offers":international, "note":"Listings are third-party discovery results, not checkout-enabled marketplace products. Prices and delivery must be confirmed by the retailer."}
-    except HTTPException:
-        raise
+            target = local if bucket == "local" else international
+            for item in data.get("shopping_results", [])[:10]:
+                price = item.get("price")
+                amount = item.get("extracted_price")
+                link = item.get("link") or item.get("product_link")
+                if not price or amount is None or not link or not link.startswith("https://"):
+                    continue
+                target.append({"title":item.get("title", "Product listing"),
+                    "seller":item.get("source", "Retailer"), "price":price,
+                    "extracted_price":amount, "currency":item.get("currency", currency),
+                    "market":market_name, "delivery":"Shipping to your postal code is not verified; check retailer.",
+                    "city_badge":("Selected country market: " if bucket == "local" else "International search market: ") + market_name,
+                    "image_url":item.get("thumbnail", ""), "buy_link":link,
+                    "seller_type":"Retailer", "age_category":age, "metal_years":metal})
+        if not local and not international:
+            return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
+                    "local_offers":[], "international_offers":[],
+                    "note":"No matching priced listings were returned. Try a broader toy name."}
+        return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
+                "local_offers":local, "international_offers":international,
+                "note":"Prices are shown in each search market's displayed currency. Market origin does not confirm seller location, shipping availability, or final landed cost. Verify these with the retailer."}
     except requests.RequestException:
-        raise HTTPException(502, "Product search is temporarily unavailable. Please try again.")
+        raise HTTPException(502, "One or more shopping markets could not be reached. Please try again.")
 
 @app.post("/api/admin/sellers/{seller_id}/status")
 def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_key: Optional[str] = Header(default=None)):
