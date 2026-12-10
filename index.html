@@ -196,6 +196,73 @@
   }
   .grid-row, .field { min-width: 0; }
 
+
+  /* Animated globe-style TOY identity */
+  .navbar { grid-template-columns: 1fr auto; }
+  .nav-actions { grid-column:2; }
+  .brand-logo {
+    grid-column:1; justify-self:start; display:flex; gap:13px; align-items:center;
+    padding:4px 0; border:0; border-radius:0; background:transparent; box-shadow:none;
+    text-shadow:none; white-space:normal;
+  }
+  .brand-logo:before { display:none; }
+  .toy-globe {
+    position:relative; isolation:isolate; flex:0 0 76px; width:76px; height:76px;
+    display:grid; place-items:center; border-radius:50%; overflow:hidden;
+    color:#fff; font-family:Impact,'Arial Black',sans-serif; font-size:25px;
+    letter-spacing:1px; font-weight:1000;
+    background:radial-gradient(circle at 30% 25%,#baf7ff 0%,#38bdf8 18%,#087eaa 48%,#07345c 78%,#031b35 100%);
+    border:2px solid rgba(186,230,253,.9);
+    box-shadow:inset -9px -10px 18px rgba(0,0,0,.42),inset 5px 5px 12px rgba(255,255,255,.48),0 0 0 5px rgba(56,189,248,.12),0 0 26px rgba(34,211,238,.35);
+    animation:globeBob 4.8s ease-in-out infinite;
+  }
+  .toy-globe:before {
+    content:""; position:absolute; inset:-9px -24px; z-index:-1; border:2px solid rgba(224,242,254,.5);
+    border-radius:50%; transform:rotate(-28deg); box-shadow:0 0 0 7px rgba(125,211,252,.08);
+    animation:globeSpin 12s linear infinite;
+  }
+  .toy-globe:after {
+    content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0 17px,rgba(255,255,255,.17) 18px 19px,transparent 20px 35px),linear-gradient(165deg,transparent 38%,rgba(255,255,255,.16) 48%,transparent 58%);
+    mix-blend-mode:screen; animation:globeSpin 16s linear infinite reverse;
+  }
+  .toy-globe span { z-index:2; text-shadow:0 2px 4px #06233e,0 0 12px rgba(255,255,255,.7); }
+  .brand-copy { display:flex; flex-direction:column; gap:2px; text-align:left; }
+  .brand-copy strong { font-size:clamp(19px,2vw,27px); line-height:1; letter-spacing:.2px; color:#f8fafc; font-weight:900; }
+  .brand-copy small { color:#a5f3fc; font-size:10px; letter-spacing:2.4px; text-transform:uppercase; font-weight:800; }
+  @keyframes globeSpin { to { transform:rotate(332deg); } }
+  @keyframes globeBob { 0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-5px) rotate(2deg)} }
+
+  /* Soft toy illustrations drifting behind the search form and results */
+  .search-panel, #resultsPage { position:relative; isolation:isolate; overflow:hidden; }
+  .toy-watermarks { position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .toy-watermarks .toy-mark { position:absolute; display:block; opacity:.095; filter:saturate(.8); user-select:none; line-height:1; animation:toyDrift 13s ease-in-out infinite; }
+  .toy-watermarks .teddy { left:3%; top:12%; font-size:78px; transform:rotate(-13deg); }
+  .toy-watermarks .rocket { right:5%; top:8%; font-size:88px; animation-delay:-4s; }
+  .toy-watermarks .blocks { right:16%; bottom:4%; font-size:82px; animation-delay:-7s; }
+  .toy-watermarks .puzzle { left:30%; bottom:1%; font-size:70px; animation-delay:-2s; }
+  .toy-watermarks .ball { left:58%; top:15%; font-size:66px; animation-delay:-9s; }
+  .search-panel > :not(.toy-watermarks) { position:relative; z-index:1; }
+  .search-panel { background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(239,249,255,.94)); }
+  .search-panel:after { content:""; position:absolute; width:280px; height:280px; right:-110px; top:-135px; border:1px solid rgba(14,116,144,.10); border-radius:50%; box-shadow:0 0 0 28px rgba(14,116,144,.025),0 0 0 58px rgba(14,116,144,.02); z-index:0; pointer-events:none; }
+  #resultsPage { min-height:420px; }
+  #resultsPage .toy-watermarks .toy-mark { opacity:.065; }
+  #resultsPage > :not(.toy-watermarks) { position:relative; z-index:1; }
+  #resultsPage .status-bar { display:inline-block; padding:10px 15px; border-radius:12px; background:rgba(255,255,255,.82); box-shadow:0 5px 18px rgba(22,45,75,.06); }
+  .section-banner, .card { backdrop-filter:blur(3px); }
+  @keyframes toyDrift { 0%,100%{translate:0 0;rotate:-5deg} 50%{translate:0 -16px;rotate:6deg} }
+  @media(max-width:600px) {
+    .navbar { grid-template-columns:1fr auto; }
+    .brand-logo { grid-column:1; gap:8px; }
+    .toy-globe { flex-basis:48px; width:48px; height:48px; font-size:17px; }
+    .brand-copy strong { font-size:15px; }
+    .brand-copy small { font-size:7px; letter-spacing:1.1px; }
+    .toy-watermarks .teddy {font-size:48px}.toy-watermarks .rocket{font-size:55px}.toy-watermarks .blocks{font-size:50px}.toy-watermarks .puzzle{font-size:44px}.toy-watermarks .ball{font-size:42px}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .toy-globe,.toy-globe:before,.toy-globe:after,.toy-watermarks .toy-mark { animation:none !important; }
+  }
+
 </style>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -203,7 +270,7 @@
 </head>
 <body>
 <div class="navbar">
-  <div class="brand-logo" onclick="showPage('homePage')">Global AI Toy Finder</div>
+  <div class="brand-logo" onclick="showPage('homePage')" aria-label="Global AI Toy Finder home"><span class="toy-globe"><span>TOY</span></span><span class="brand-copy"><strong>Global AI</strong><small>Toy Finder · Worldwide</small></span></div>
   <div class="nav-actions">
     <button type="button" class="btn-seller-reg" onclick="showPage('sellerPage')">+ Register as Seller</button>
     <div class="menu-wrap">
@@ -227,7 +294,8 @@
 <div class="main-wrap">
 
   <div id="homePage" class="page-section active">
-    <div class="panel-card">
+    <div class="panel-card search-panel">
+      <div class="toy-watermarks" aria-hidden="true"><span class="toy-mark teddy">🧸</span><span class="toy-mark rocket">🚀</span><span class="toy-mark blocks">🧱</span><span class="toy-mark puzzle">🧩</span><span class="toy-mark ball">⚽</span></div>
       <div class="panel-section-title">1. Select Country, Province / State, City &amp; Full Postal Code</div>
       <div class="grid-row">
         <div class="field">
@@ -286,6 +354,7 @@
   </div>
 
   <div id="resultsPage" class="page-section">
+    <div class="toy-watermarks" aria-hidden="true"><span class="toy-mark teddy">🧸</span><span class="toy-mark rocket">🚀</span><span class="toy-mark blocks">🧱</span><span class="toy-mark puzzle">🧩</span><span class="toy-mark ball">⚽</span></div>
     <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Search Filters</button>
     <div class="status-bar" id="statusMsg">Loading results...</div>
 
@@ -663,32 +732,22 @@ function setSelectOptions(select, values, placeholder) {
   });
 }
 
-function getLocationFallbackCountry(country) {
-  const key = String(country || "").trim().toUpperCase();
-  if (["KSA", "SAUDI ARABIA", "KINGDOM OF SAUDI ARABIA"].includes(key)) return "KINGDOM OF SAUDI ARABIA";
-  return key;
-}
-
 async function updateProvinces() {
   const country = document.getElementById("countrySel").value;
-  const fallbackCountry = getLocationFallbackCountry(country);
   const provinceSel = document.getElementById("provinceSel");
   const citySel = document.getElementById("citySel");
   setSelectOptions(provinceSel, [], "Loading provinces / states...");
   setSelectOptions(citySel, [], "Choose a province / state first");
-  let names = [];
   try {
     const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/states");
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Location lookup unavailable");
-    names = data.states || [];
+    const names = data.states || [];
+    setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No province list available");
   } catch (error) {
-    console.warn("Using saved province list for", country, error);
+    const fallback = Object.keys(worldData[country] || {});
+    setSelectOptions(provinceSel, fallback, fallback.length ? "Select province / state" : "Select province / state manually unavailable");
   }
-  // Some location providers return HTTP 200 with an empty list. Use the curated
-  // country directory in that case too, not only when fetch throws an error.
-  if (!names.length) names = Object.keys(worldData[fallbackCountry] || {});
-  setSelectOptions(provinceSel, names, names.length ? "Select province / state" : "No province list available");
 }
 
 async function updateCities() {
@@ -701,11 +760,10 @@ async function updateCities() {
     const response = await fetch("/api/locations/" + encodeURIComponent(country) + "/cities?state=" + encodeURIComponent(province));
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "City lookup unavailable");
-    let names = data.cities || [];
-    if (!names.length) names = Object.keys((worldData[getLocationFallbackCountry(country)] || {})[province] || {});
+    const names = data.cities || [];
     setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
   } catch (error) {
-    const names = Object.keys((worldData[getLocationFallbackCountry(country)] || {})[province] || {});
+    const names = Object.keys((worldData[country] || {})[province] || {});
     setSelectOptions(citySel, names, names.length ? "Select city" : "No city list available");
   }
 }
