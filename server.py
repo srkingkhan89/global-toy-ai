@@ -1,15 +1,15 @@
 import os, re, secrets, hashlib, logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, List
 
 import requests
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, DateTime, Numeric, Text, UniqueConstraint, select
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, DateTime, Numeric, Text, UniqueConstraint, select, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.exc import IntegrityError
 
@@ -34,10 +34,12 @@ class Seller(Base):
     province = Column(String(100), default="")
     city = Column(String(100), nullable=False)
     postal_code = Column(String(32), default="")
-    store_url = Column(String(500), nullable=False)
-    seller_channel = Column(String(40), nullable=False)
-    agreed_5pct = Column(Boolean, nullable=False)
-    status = Column(String(24), nullable=False, default="pending_review")
+    store_url = Column(String(500), nullable=False, default="")
+    store_address = Column(String(500), nullable=False, default="")
+    password_hash = Column(String(256), nullable=True)
+    seller_channel = Column(String(40), nullable=False, default="Online Store")
+    agreed_5pct = Column(Boolean, nullable=False, default=False)
+    status = Column(String(24), nullable=False, default="active")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 class SellerToy(Base):
@@ -48,8 +50,20 @@ class SellerToy(Base):
     price = Column(Numeric(14, 2), nullable=False)
     currency = Column(String(3), nullable=False)
     image_url = Column(String(1000), default="")
-    product_url = Column(String(1000), nullable=False)
-    status = Column(String(24), nullable=False, default="pending_review")
+    product_url = Column(String(1000), nullable=False, default="")
+    category = Column(String(80), nullable=False, default="Educational Toys")
+    description = Column(Text, default="")
+    age_range = Column(String(24), nullable=False, default="All ages")
+    quantity = Column(Integer, nullable=False, default=1)
+    status = Column(String(24), nullable=False, default="published")
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class SellerSession(Base):
+    __tablename__ = "seller_sessions"
+    id = Column(Integer, primary_key=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 class CommissionEntry(Base):
@@ -67,12 +81,32 @@ class CommissionEntry(Base):
     note = Column(Text, default="")
 
 Base.metadata.create_all(bind=engine)
+
+# Additive migrations keep existing Render databases usable.
+def ensure_column(table_name, column_name, sql_type):
+    existing = {column["name"] for column in inspect(engine).get_columns(table_name)}
+    if column_name not in existing:
+        with engine.begin() as connection:
+            connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {sql_type}"))
+
+for table_name, column_name, sql_type in [
+    ("sellers", "store_address", "VARCHAR(500) NOT NULL DEFAULT ''"),
+    ("sellers", "password_hash", "VARCHAR(256)"),
+    ("seller_toys", "category", "VARCHAR(80) NOT NULL DEFAULT 'Educational Toys'"),
+    ("seller_toys", "description", "TEXT"),
+    ("seller_toys", "age_range", "VARCHAR(24) NOT NULL DEFAULT 'All ages'"),
+    ("seller_toys", "quantity", "INTEGER NOT NULL DEFAULT 1"),
+]:
+    ensure_column(table_name, column_name, sql_type)
+
 app = FastAPI(title="Global AI Toy Finder API", version="2.0.0")
 logger = logging.getLogger("global_toy_finder.search")
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-Admin-Key"])
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Content-Type", "X-Admin-Key", "Authorization"])
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
 COMMISSION_RATE = Decimal("0.05")
+
+COUNTRY_ISO = {"AFGHANISTAN": "af", "ALBANIA": "al", "ALGERIA": "dz", "AMERICAN SAMOA": "as", "ANDORRA": "ad", "ANGOLA": "ao", "ANGUILLA": "ai", "ANTARCTICA": "aq", "ANTIGUA AND BARBUDA": "ag", "ARGENTINA": "ar", "ARMENIA": "am", "ARUBA": "aw", "AUSTRALIA": "au", "AUSTRIA": "at", "AZERBAIJAN": "az", "BAHAMAS": "bs", "BAHRAIN": "bh", "BANGLADESH": "bd", "BARBADOS": "bb", "BELARUS": "by", "BELGIUM": "be", "BELIZE": "bz", "BENIN": "bj", "BERMUDA": "bm", "BHUTAN": "bt", "BOLIVIA": "bo", "BOLIVIA, PLURINATIONAL STATE OF": "bo", "BONAIRE, SINT EUSTATIUS AND SABA": "bq", "BOSNIA AND HERZEGOVINA": "ba", "BOTSWANA": "bw", "BOUVET ISLAND": "bv", "BRAZIL": "br", "BRITISH INDIAN OCEAN TERRITORY": "io", "BRUNEI": "bn", "BRUNEI DARUSSALAM": "bn", "BULGARIA": "bg", "BURKINA FASO": "bf", "BURUNDI": "bi", "CABO VERDE": "cv", "CAMBODIA": "kh", "CAMEROON": "cm", "CANADA": "ca", "CAPE VERDE": "cv", "CAYMAN ISLANDS": "ky", "CENTRAL AFRICAN REPUBLIC": "cf", "CHAD": "td", "CHILE": "cl", "CHINA": "cn", "CHRISTMAS ISLAND": "cx", "COCOS (KEELING) ISLANDS": "cc", "COLOMBIA": "co", "COMOROS": "km", "CONGO": "cg", "CONGO, THE DEMOCRATIC REPUBLIC OF THE": "cd", "COOK ISLANDS": "ck", "COSTA RICA": "cr", "CROATIA": "hr", "CUBA": "cu", "CURAÇAO": "cw", "CYPRUS": "cy", "CZECH REPUBLIC": "cz", "CZECHIA": "cz", "CÔTE D'IVOIRE": "ci", "DENMARK": "dk", "DJIBOUTI": "dj", "DOMINICA": "dm", "DOMINICAN REPUBLIC": "do", "ECUADOR": "ec", "EGYPT": "eg", "EL SALVADOR": "sv", "EQUATORIAL GUINEA": "gq", "ERITREA": "er", "ESTONIA": "ee", "ESWATINI": "sz", "ETHIOPIA": "et", "FALKLAND ISLANDS (MALVINAS)": "fk", "FAROE ISLANDS": "fo", "FIJI": "fj", "FINLAND": "fi", "FRANCE": "fr", "FRENCH GUIANA": "gf", "FRENCH POLYNESIA": "pf", "FRENCH SOUTHERN TERRITORIES": "tf", "GABON": "ga", "GAMBIA": "gm", "GEORGIA": "ge", "GERMANY": "de", "GHANA": "gh", "GIBRALTAR": "gi", "GREECE": "gr", "GREENLAND": "gl", "GRENADA": "gd", "GUADELOUPE": "gp", "GUAM": "gu", "GUATEMALA": "gt", "GUERNSEY": "gg", "GUINEA": "gn", "GUINEA-BISSAU": "gw", "GUYANA": "gy", "HAITI": "ht", "HEARD ISLAND AND MCDONALD ISLANDS": "hm", "HOLY SEE (VATICAN CITY STATE)": "va", "HONDURAS": "hn", "HONG KONG": "hk", "HUNGARY": "hu", "ICELAND": "is", "INDIA": "in", "INDONESIA": "id", "IRAN": "ir", "IRAN, ISLAMIC REPUBLIC OF": "ir", "IRAQ": "iq", "IRELAND": "ie", "ISLE OF MAN": "im", "ISRAEL": "il", "ITALY": "it", "IVORY COAST": "ci", "JAMAICA": "jm", "JAPAN": "jp", "JERSEY": "je", "JORDAN": "jo", "KAZAKHSTAN": "kz", "KENYA": "ke", "KIRIBATI": "ki", "KOREA, DEMOCRATIC PEOPLE'S REPUBLIC OF": "kp", "KOREA, REPUBLIC OF": "kr", "KUWAIT": "kw", "KYRGYZSTAN": "kg", "LAO PEOPLE'S DEMOCRATIC REPUBLIC": "la", "LAOS": "la", "LATVIA": "lv", "LEBANON": "lb", "LESOTHO": "ls", "LIBERIA": "lr", "LIBYA": "ly", "LIECHTENSTEIN": "li", "LITHUANIA": "lt", "LUXEMBOURG": "lu", "MACAO": "mo", "MACEDONIA": "mk", "MADAGASCAR": "mg", "MALAWI": "mw", "MALAYSIA": "my", "MALDIVES": "mv", "MALI": "ml", "MALTA": "mt", "MARSHALL ISLANDS": "mh", "MARTINIQUE": "mq", "MAURITANIA": "mr", "MAURITIUS": "mu", "MAYOTTE": "yt", "MEXICO": "mx", "MICRONESIA, FEDERATED STATES OF": "fm", "MOLDOVA": "md", "MOLDOVA, REPUBLIC OF": "md", "MONACO": "mc", "MONGOLIA": "mn", "MONTENEGRO": "me", "MONTSERRAT": "ms", "MOROCCO": "ma", "MOZAMBIQUE": "mz", "MYANMAR": "mm", "NAMIBIA": "na", "NAURU": "nr", "NEPAL": "np", "NETHERLANDS": "nl", "NEW CALEDONIA": "nc", "NEW ZEALAND": "nz", "NICARAGUA": "ni", "NIGER": "ne", "NIGERIA": "ng", "NIUE": "nu", "NORFOLK ISLAND": "nf", "NORTH KOREA": "kp", "NORTH MACEDONIA": "mk", "NORTHERN MARIANA ISLANDS": "mp", "NORWAY": "no", "OMAN": "om", "PAKISTAN": "pk", "PALAU": "pw", "PALESTINE, STATE OF": "ps", "PANAMA": "pa", "PAPUA NEW GUINEA": "pg", "PARAGUAY": "py", "PERU": "pe", "PHILIPPINES": "ph", "PITCAIRN": "pn", "POLAND": "pl", "PORTUGAL": "pt", "PUERTO RICO": "pr", "QATAR": "qa", "ROMANIA": "ro", "RUSSIA": "ru", "RUSSIAN FEDERATION": "ru", "RWANDA": "rw", "RÉUNION": "re", "SAINT BARTHÉLEMY": "bl", "SAINT HELENA, ASCENSION AND TRISTAN DA CUNHA": "sh", "SAINT KITTS AND NEVIS": "kn", "SAINT LUCIA": "lc", "SAINT MARTIN (FRENCH PART)": "mf", "SAINT PIERRE AND MIQUELON": "pm", "SAINT VINCENT AND THE GRENADINES": "vc", "SAMOA": "ws", "SAN MARINO": "sm", "SAO TOME AND PRINCIPE": "st", "SAUDI ARABIA": "sa", "SENEGAL": "sn", "SERBIA": "rs", "SEYCHELLES": "sc", "SIERRA LEONE": "sl", "SINGAPORE": "sg", "SINT MAARTEN (DUTCH PART)": "sx", "SLOVAKIA": "sk", "SLOVENIA": "si", "SOLOMON ISLANDS": "sb", "SOMALIA": "so", "SOUTH AFRICA": "za", "SOUTH GEORGIA AND THE SOUTH SANDWICH ISLANDS": "gs", "SOUTH KOREA": "kr", "SOUTH SUDAN": "ss", "SPAIN": "es", "SRI LANKA": "lk", "SUDAN": "sd", "SURINAME": "sr", "SVALBARD AND JAN MAYEN": "sj", "SWAZILAND": "sz", "SWEDEN": "se", "SWITZERLAND": "ch", "SYRIA": "sy", "SYRIAN ARAB REPUBLIC": "sy", "TAIWAN": "tw", "TAIWAN, PROVINCE OF CHINA": "tw", "TAJIKISTAN": "tj", "TANZANIA": "tz", "TANZANIA, UNITED REPUBLIC OF": "tz", "THAILAND": "th", "TIMOR-LESTE": "tl", "TOGO": "tg", "TOKELAU": "tk", "TONGA": "to", "TRINIDAD AND TOBAGO": "tt", "TUNISIA": "tn", "TURKMENISTAN": "tm", "TURKS AND CAICOS ISLANDS": "tc", "TUVALU": "tv", "TÜRKIYE": "tr", "UGANDA": "ug", "UKRAINE": "ua", "UNITED ARAB EMIRATES": "ae", "UNITED KINGDOM": "gb", "UNITED STATES": "us", "UNITED STATES MINOR OUTLYING ISLANDS": "um", "URUGUAY": "uy", "UZBEKISTAN": "uz", "VANUATU": "vu", "VENEZUELA": "ve", "VENEZUELA, BOLIVARIAN REPUBLIC OF": "ve", "VIET NAM": "vn", "VIRGIN ISLANDS, BRITISH": "vg", "VIRGIN ISLANDS, U.S.": "vi", "WALLIS AND FUTUNA": "wf", "WESTERN SAHARA": "eh", "YEMEN": "ye", "ZAMBIA": "zm", "ZIMBABWE": "zw", "ÅLAND ISLANDS": "ax"}
 
 COUNTRY_SEARCH = {
     "CANADA": ("ca", "google.ca", "CAD"), "UNITED STATES": ("us", "google.com", "USD"),
@@ -143,26 +177,70 @@ def location_cities(country: str, state: str = Query(..., min_length=1, max_leng
     except (requests.RequestException, ValueError, TypeError):
         return {"country": country, "state": state, "cities": [], "source": "fallback"}
 
-AGE_KEYWORDS = {"0-3 Years":"baby toddler 0-3 years", "4-7 Years":"kids 4-7 years", "8-12 Years":"kids 8-12 years", "13-17 Years":"teen 13-17 years", "18+ Years":"adult collector 18+"}
-MATERIAL_KEYWORDS = {"Educational Toys":"educational STEM learning", "Baby Toys":"baby infant sensory", "Mind Testing Toys":"brain teaser puzzle logic", "Die-Cast Metal (3+ Yrs)":"die-cast metal", "Stainless Steel (8+ Yrs)":"stainless steel", "Collector Alloy (18+ Yrs)":"collector alloy", "BPA-Free Plastic (0+ Yrs)":"BPA-free plastic"}
+AGE_KEYWORDS = {"0-3 Years":"baby toddler 0-3 years", "4-7 Years":"kids 4-7 years", "8-12 Years":"kids 8-12 years", "13-17 Years":"teen toys 13-17 years"}
+MATERIAL_KEYWORDS = {"Educational Toys":"educational STEM learning", "Baby Toys":"baby infant sensory", "Mind Testing Toys":"brain teaser puzzle logic", "Die-Cast Metal (3+ Yrs)":"die-cast toy vehicles", "Stainless Steel (8+ Yrs)":"stainless steel toy"}
+
+ALLOWED_TOY_CATEGORIES = {
+    "Educational Toys", "Baby & Toddler Toys", "Building & Construction Toys",
+    "Dolls & Action Figures", "Plush & Soft Toys", "Puzzles & Board Games",
+    "Outdoor & Sports Toys", "Arts, Crafts & Creative Toys", "Musical Toys",
+    "Remote-Control Toys", "Vehicles & Toy Models", "Pretend Play Toys",
+    "Collectible Toys (Under 18)", "Other Children's Toys"
+}
+ALLOWED_AGE_RANGES = {"All ages", "0-3 Years", "4-7 Years", "8-12 Years", "13-17 Years"}
+BLOCKED_PRODUCT_TERMS = re.compile(
+    r"\b(adult|18\s*\+|18\s+and\s+up|ages?\s+18|xxx|sex(?:ual)?|porn(?:ography)?|erotic|lingerie|"
+    r"vibrator|dildo|fetish|weapon|firearm|ammunition|gun|rifle|pistol|knife|"
+    r"switchblade|taser|pepper spray|cigarette|tobacco|vape|alcohol|cannabis|"
+    r"marijuana|thc|cocaine|heroin|drug paraphernalia)\b", re.I
+)
+
+def validate_toy_content(title: str, description: str, category: str, age_range: str):
+    if category not in ALLOWED_TOY_CATEGORIES:
+        raise HTTPException(422, "Choose a permitted children's toy category.")
+    if age_range not in ALLOWED_AGE_RANGES:
+        raise HTTPException(422, "Toy age range must be suitable for ages 0–17.")
+    if BLOCKED_PRODUCT_TERMS.search(f"{title} {description}"):
+        raise HTTPException(422, "This listing is not permitted. Global AI Toy Finder accepts children's toys only.")
+    if len(title.strip()) < 2:
+        raise HTTPException(422, "Enter a valid toy name.")
 
 class SellerToySubmission(BaseModel):
     title: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=2000)
+    category: str = Field(default="Educational Toys", max_length=80)
+    age_range: str = Field(default="All ages", max_length=24)
     price: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
     currency: str = Field(min_length=3, max_length=3)
+    quantity: int = Field(default=1, ge=0, le=100000)
     image_url: str = Field(default="", max_length=1000)
-    product_url: str = Field(min_length=8, max_length=1000)
+    product_url: str = Field(default="", max_length=1000)
 
 class SellerRegistration(BaseModel):
     store_name: str = Field(min_length=2, max_length=160)
     owner_name: str = Field(min_length=2, max_length=160)
     email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=10, max_length=128)
     country: str = Field(min_length=2, max_length=100)
-    province: str = Field(min_length=1, max_length=100)
+    province: str = Field(default="", max_length=100)
     city: str = Field(min_length=1, max_length=100)
-    postal_code: str = Field(min_length=2, max_length=32)
-    store_url: str = Field(min_length=8, max_length=500)
-    toys: List[SellerToySubmission] = Field(min_length=1, max_length=50)
+    store_address: str = Field(min_length=5, max_length=500)
+    postal_code: str = Field(default="", max_length=32)
+    store_url: str = Field(default="", max_length=500)
+
+class SellerLogin(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+class SellerProfileUpdate(BaseModel):
+    store_name: str = Field(min_length=2, max_length=160)
+    owner_name: str = Field(min_length=2, max_length=160)
+    country: str = Field(min_length=2, max_length=100)
+    province: str = Field(default="", max_length=100)
+    city: str = Field(min_length=1, max_length=100)
+    store_address: str = Field(min_length=5, max_length=500)
+    postal_code: str = Field(default="", max_length=32)
+    store_url: str = Field(default="", max_length=500)
 
 class SaleRecord(BaseModel):
     provider_reference: str = Field(min_length=4, max_length=160)
@@ -190,6 +268,77 @@ def require_admin(key):
 def valid_store_url(url):
     return bool(re.match(r"^https?://", url, re.I)) and not any(x in url for x in [" ", "\n"])
 
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 240000)
+    return "pbkdf2_sha256$240000$" + salt.hex() + "$" + digest.hex()
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        algorithm, iterations, salt_hex, digest_hex = stored.split("$", 3)
+        if algorithm != "pbkdf2_sha256":
+            return False
+        candidate = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations))
+        return secrets.compare_digest(candidate.hex(), digest_hex)
+    except (ValueError, TypeError):
+        return False
+
+def create_seller_session(db, seller_id: int):
+    raw_token = secrets.token_urlsafe(48)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    db.add(SellerSession(seller_id=seller_id, token_hash=token_hash,
+        expires_at=datetime.now(timezone.utc) + timedelta(days=30)))
+    return raw_token
+
+def require_seller(authorization: Optional[str], db):
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(401, "Please sign in to your seller account.")
+    raw_token = authorization.split(" ", 1)[1].strip()
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    session = db.scalar(select(SellerSession).where(SellerSession.token_hash == token_hash))
+    if not session:
+        raise HTTPException(401, "Seller session is invalid. Please sign in again.")
+    expiry = session.expires_at
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if expiry <= datetime.now(timezone.utc):
+        db.delete(session); db.commit()
+        raise HTTPException(401, "Seller session expired. Please sign in again.")
+    seller = db.get(Seller, session.seller_id)
+    if not seller or seller.status not in {"active", "approved"}:
+        raise HTTPException(403, "This seller account is not active.")
+    return seller, session
+
+def seller_public(seller):
+    return {"id": seller.id, "store_name": seller.store_name, "owner_name": seller.owner_name,
+        "email": seller.email, "country": seller.country, "province": seller.province or "",
+        "city": seller.city, "store_address": seller.store_address or "",
+        "postal_code": seller.postal_code or "", "store_url": seller.store_url or "",
+        "status": seller.status}
+
+@app.get("/seller-registration")
+@app.get("/seller-dashboard")
+@app.get("/subscription")
+@app.get("/about")
+@app.get("/privacy-policy")
+@app.get("/terms")
+def public_page():
+    return FileResponse(os.path.join(APP_DIR, "index.html"), headers={"Cache-Control":"no-store"})
+
+@app.get("/robots.txt")
+def robots_txt(request: Request):
+    base = str(request.base_url).rstrip("/")
+    return PlainTextResponse(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n")
+
+@app.get("/sitemap.xml")
+def sitemap_xml(request: Request):
+    base = str(request.base_url).rstrip("/")
+    paths = ["/", "/seller-registration", "/subscription", "/about", "/privacy-policy", "/terms"]
+    entries = "".join(f"<url><loc>{base}{path}</loc></url>" for path in paths)
+    xml = '<?xml version="1.0" encoding="UTF-8"?>' + f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>'
+    return Response(content=xml, media_type="application/xml")
+
 @app.get("/health")
 def health():
     return {"status":"ok", "service":"Global AI Toy Finder", "database":"configured"}
@@ -202,37 +351,155 @@ def homepage():
 def register_seller(payload: SellerRegistration):
     if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", payload.email):
         raise HTTPException(422, "Enter a valid email address.")
-    if not valid_store_url(payload.store_url):
+    if payload.store_url and not valid_store_url(payload.store_url):
         raise HTTPException(422, "Store website must start with https:// or http://.")
-    for toy in payload.toys:
-        if not valid_store_url(toy.product_url):
-            raise HTTPException(422, "Every toy must have a valid product website link.")
-        if toy.image_url and not valid_store_url(toy.image_url):
-            raise HTTPException(422, "Toy image links must start with https:// or http://.")
-        if not re.match(r"^[A-Z]{3}$", toy.currency.upper()):
-            raise HTTPException(422, "Toy currency must be a three-letter currency code.")
     db = SessionLocal()
     try:
-        seller = Seller(store_name=payload.store_name, owner_name=payload.owner_name,
-            email=payload.email.lower(), country=payload.country, province=payload.province,
-            city=payload.city, postal_code=payload.postal_code, store_url=payload.store_url,
-            seller_channel="Online Website", agreed_5pct=False, status="pending_review")
+        seller = Seller(store_name=payload.store_name.strip(), owner_name=payload.owner_name.strip(),
+            email=payload.email.lower().strip(), country=payload.country.strip(),
+            province=payload.province.strip(), city=payload.city.strip(),
+            postal_code=payload.postal_code.strip(), store_address=payload.store_address.strip(),
+            store_url=payload.store_url.strip(), password_hash=hash_password(payload.password),
+            seller_channel="Online Store", agreed_5pct=False, status="active")
         db.add(seller); db.flush()
-        for item in payload.toys:
-            db.add(SellerToy(seller_id=seller.id, title=item.title, price=item.price,
-                currency=item.currency.upper(), image_url=item.image_url, product_url=item.product_url,
-                status="pending_review"))
+        token = create_seller_session(db, seller.id)
         db.commit(); db.refresh(seller)
-        return {"status":"pending_review", "message":"Your seller profile and toy listings have been submitted for review. They will appear in toy search after approval.", "seller_id":seller.id, "toys_submitted":len(payload.toys)}
+        return {"status":"active", "message":"Your seller account is ready. Sign in to your dashboard to add toys. Permitted toy listings publish automatically.",
+                "seller_id":seller.id, "access_token":token, "seller":seller_public(seller)}
     except IntegrityError:
-        db.rollback(); raise HTTPException(409, "A seller account with this email already exists.")
+        db.rollback(); raise HTTPException(409, "A seller account with this email already exists. Please sign in instead.")
+    finally:
+        db.close()
+
+@app.post("/api/seller/login")
+def seller_login(payload: SellerLogin):
+    db = SessionLocal()
+    try:
+        seller = db.scalar(select(Seller).where(Seller.email == payload.email.lower().strip()))
+        if not seller or not seller.password_hash or not verify_password(payload.password, seller.password_hash):
+            raise HTTPException(401, "Email or password is incorrect. Existing accounts created before seller login was added may need account migration.")
+        if seller.status not in {"active", "approved"}:
+            raise HTTPException(403, "This seller account is not active.")
+        token = create_seller_session(db, seller.id)
+        db.commit()
+        return {"access_token":token, "seller":seller_public(seller)}
+    finally:
+        db.close()
+
+@app.get("/api/seller/profile")
+def get_seller_profile(authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        return {"seller":seller_public(seller)}
+    finally:
+        db.close()
+
+@app.put("/api/seller/profile")
+def update_seller_profile(payload: SellerProfileUpdate, authorization: Optional[str] = Header(default=None)):
+    if payload.store_url and not valid_store_url(payload.store_url):
+        raise HTTPException(422, "Store website must be a valid http or https URL.")
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        for field in ["store_name","owner_name","country","province","city","store_address","postal_code","store_url"]:
+            setattr(seller, field, getattr(payload, field).strip())
+        db.commit(); db.refresh(seller)
+        return {"seller":seller_public(seller), "message":"Seller profile updated."}
+    finally:
+        db.close()
+
+@app.post("/api/seller/logout")
+def seller_logout(authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        _, session = require_seller(authorization, db)
+        db.delete(session); db.commit()
+        return {"message":"Signed out."}
+    finally:
+        db.close()
+
+def seller_toy_public(toy):
+    return {"id":toy.id, "title":toy.title, "description":toy.description or "",
+        "category":toy.category, "age_range":toy.age_range, "price":str(toy.price),
+        "currency":toy.currency, "quantity":toy.quantity, "image_url":toy.image_url or "",
+        "product_url":toy.product_url or "", "status":toy.status}
+
+@app.get("/api/seller/toys")
+def seller_list_toys(authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        toys = db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id).order_by(SellerToy.created_at.desc())).all()
+        return {"toys":[seller_toy_public(toy) for toy in toys]}
+    finally:
+        db.close()
+
+def save_seller_toy(db, seller, payload, toy=None):
+    validate_toy_content(payload.title, payload.description, payload.category, payload.age_range)
+    if payload.image_url and not valid_store_url(payload.image_url):
+        raise HTTPException(422, "Toy image URL must start with http:// or https://.")
+    if payload.product_url and not valid_store_url(payload.product_url):
+        raise HTTPException(422, "Product link must start with http:// or https://.")
+    if not re.match(r"^[A-Z]{3}$", payload.currency.upper()):
+        raise HTTPException(422, "Currency must be a three-letter code such as CAD or USD.")
+    if toy is None:
+        toy = SellerToy(seller_id=seller.id)
+        db.add(toy)
+    toy.title = payload.title.strip()
+    toy.description = payload.description.strip()
+    toy.category = payload.category
+    toy.age_range = payload.age_range
+    toy.price = payload.price
+    toy.currency = payload.currency.upper()
+    toy.quantity = payload.quantity
+    toy.image_url = payload.image_url.strip()
+    toy.product_url = payload.product_url.strip()
+    toy.status = "published"
+    return toy
+
+@app.post("/api/seller/toys")
+def seller_add_toy(payload: SellerToySubmission, authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        toy = save_seller_toy(db, seller, payload)
+        db.commit(); db.refresh(toy)
+        return {"toy":seller_toy_public(toy), "message":"Toy published and added to search results."}
+    finally:
+        db.close()
+
+@app.put("/api/seller/toys/{toy_id}")
+def seller_edit_toy(toy_id: int, payload: SellerToySubmission, authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        toy = db.scalar(select(SellerToy).where(SellerToy.id == toy_id, SellerToy.seller_id == seller.id))
+        if not toy:
+            raise HTTPException(404, "Toy listing not found.")
+        save_seller_toy(db, seller, payload, toy)
+        db.commit(); db.refresh(toy)
+        return {"toy":seller_toy_public(toy), "message":"Toy listing updated."}
+    finally:
+        db.close()
+
+@app.delete("/api/seller/toys/{toy_id}")
+def seller_delete_toy(toy_id: int, authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        toy = db.scalar(select(SellerToy).where(SellerToy.id == toy_id, SellerToy.seller_id == seller.id))
+        if not toy:
+            raise HTTPException(404, "Toy listing not found.")
+        db.delete(toy); db.commit()
+        return {"message":"Toy listing deleted."}
     finally:
         db.close()
 
 @app.get("/api/search-toys")
 def search_toys(query: str = Query(..., min_length=2, max_length=120), country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "", age: str = "All", metal: str = "All"):
     country_key = country.strip().upper()
-    local_cfg = COUNTRY_SEARCH.get(country_key)
+    local_cfg = COUNTRY_SEARCH.get(country_key) or ((COUNTRY_ISO.get(country_key), "google.com", "USD") if COUNTRY_ISO.get(country_key) else None)
     terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, "")]
     base_query = " ".join(x for x in terms if x)
     endpoint = "https://serpapi.com/search.json"
@@ -274,6 +541,8 @@ def search_toys(query: str = Query(..., min_length=2, max_length=120), country: 
                 link = item.get("link") or item.get("product_link")
                 if not price or amount is None or not link or not link.startswith("https://"):
                     continue
+                if BLOCKED_PRODUCT_TERMS.search(str(item.get("title", ""))):
+                    continue
                 found.append({"title":item.get("title", "Product listing"),
                     "seller":item.get("source", "Retailer"), "price":price,
                     "extracted_price":amount, "currency":item.get("currency", currency),
@@ -299,33 +568,37 @@ def search_toys(query: str = Query(..., min_length=2, max_length=120), country: 
     db = SessionLocal()
     try:
         seller_rows = db.execute(select(Seller, SellerToy).join(SellerToy, SellerToy.seller_id == Seller.id).where(
-            Seller.status == "approved", SellerToy.status == "approved")).all()
+            Seller.status.in_(["active", "approved"]), SellerToy.status.in_(["published", "approved"]))).all()
         query_terms = [part for part in re.findall(r"[a-z0-9]+", query.lower()) if len(part) > 1]
         for seller, toy in seller_rows:
-            title_lower = toy.title.lower()
+            if age != "All" and toy.age_range not in {"All ages", age}:
+                continue
+            title_lower = (toy.title + " " + (toy.description or "") + " " + (toy.category or "")).lower()
+            if BLOCKED_PRODUCT_TERMS.search(title_lower):
+                continue
             if query_terms and not all(term in title_lower for term in query_terms):
                 continue
             bucket = "local" if seller.country.strip().upper() == country_key else "international"
             listing = {"title":toy.title, "seller":seller.store_name,
                 "price":f"{toy.price} {toy.currency}", "extracted_price":float(toy.price),
                 "currency":toy.currency, "market":seller.country,
-                "delivery":f"Seller location: {seller.city}, {seller.province}, {seller.country}. Contact seller to confirm shipping.",
+                "delivery":f"Store: {seller.store_address}, {seller.city}, {seller.province}, {seller.country}. Confirm availability and payment details with seller.",
                 "city_badge":f"Registered seller · {seller.city}, {seller.province}",
-                "image_url":toy.image_url or "", "buy_link":toy.product_url,
-                "seller_type":"Registered Seller", "age_category":age, "metal_years":metal,
-                "seller_id":seller.id, "store_website":seller.store_url}
+                "image_url":toy.image_url or "", "buy_link":toy.product_url or "",
+                "seller_type":"Registered Seller", "age_category":toy.age_range, "metal_years":toy.category,
+                "seller_id":seller.id, "store_website":seller.store_url or "", "seller_email":seller.email}
             (local if bucket == "local" else international).append(listing)
     finally:
         db.close()
 
     available_countries = sorted({item["market"] for item in international})
-    note = "Approved seller toy listings are included with retailer offers. Seller prices are shown in the seller's selected currency; contact the seller to confirm delivery and final cost. Retailer shipping is not verified."
+    note = "Registered seller toy listings publish automatically after content checks. Confirm stock, delivery, final price and payment arrangements with the seller before paying. Retailer shipping is not verified."
     if not SERPAPI_KEY:
-        note = "Showing approved registered-seller toy listings. Live retailer search is not configured yet; add SERPAPI_KEY to enable retailer offers."
+        note = "Showing published registered-seller toy listings. Live retailer search is not configured yet; add SERPAPI_KEY to enable retailer offers."
     if failed_markets:
         note += f" Some international markets were temporarily unavailable ({len(failed_markets)} skipped); successful country results are still shown."
     if SERPAPI_KEY and local_cfg and local_cfg[0] not in supported_gl:
-        note += f" Live retailer search is not supported for {country}; approved seller listings can still appear."
+        note += f" Live retailer search is not supported for {country}; registered seller listings can still appear."
     if not local and not international:
         empty_note = "No matching priced listings were returned. Try a broader toy name."
         if failed_markets:
@@ -340,7 +613,7 @@ def search_toys(query: str = Query(..., min_length=2, max_length=120), country: 
 @app.post("/api/admin/sellers/{seller_id}/status")
 def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_key: Optional[str] = Header(default=None)):
     require_admin(x_admin_key)
-    if payload.status not in {"approved", "rejected", "pending_review"}:
+    if payload.status not in {"active", "approved", "rejected", "pending_review"}:
         raise HTTPException(422, "Status must be approved, rejected, or pending_review.")
     db = SessionLocal()
     try:
@@ -350,7 +623,7 @@ def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_ke
         seller.status = payload.status
         toy_rows = db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id)).all()
         for toy in toy_rows:
-            toy.status = "approved" if payload.status == "approved" else payload.status
+            toy.status = "published" if payload.status in {"active", "approved"} else payload.status
         db.commit()
         return {"seller_id": seller.id, "status": seller.status, "toy_listings_updated": len(toy_rows)}
     finally:
