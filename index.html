@@ -396,7 +396,7 @@
       </div>
       <div class="field" style="max-width:420px;margin:0 0 14px;">
         <label for="intlCountrySel">Choose an international country with matching toy listings</label>
-        <select id="intlCountrySel" onchange="filterInternationalOffers()"><option value="">Select a country</option></select>
+        <select id="intlCountrySel" onchange="fetchInternationalCountry()"><option value="">Select a country</option></select>
       </div>
       <div class="cards-grid" id="intlGrid"></div>
     </div>
@@ -1273,12 +1273,41 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
 let latestInternationalOffers = [];
 let latestAgeFilter = "All";
 let latestMetalFilter = "All";
+let latestSearchParams = null;
+let internationalRequestNumber = 0;
 
 function filterInternationalOffers() {
   const selected = document.getElementById("intlCountrySel").value;
   const offers = selected ? latestInternationalOffers.filter(item => item.market === selected) : [];
   document.getElementById("intlCount").textContent = offers.length + " Offers";
   renderOfferCards(offers, document.getElementById("intlGrid"), latestAgeFilter, latestMetalFilter);
+}
+
+async function fetchInternationalCountry() {
+  const selected = document.getElementById("intlCountrySel").value;
+  const grid = document.getElementById("intlGrid");
+  const count = document.getElementById("intlCount");
+  const requestId = ++internationalRequestNumber;
+  latestInternationalOffers = [];
+  grid.innerHTML = "";
+  if (!selected || !latestSearchParams) {
+    count.textContent = "Select a country to search";
+    return;
+  }
+  count.textContent = "Searching " + selected + "...";
+  try {
+    const params = new URLSearchParams({...latestSearchParams, international_country:selected});
+    const response = await fetch("/api/search-toys?" + params.toString());
+    const data = await response.json();
+    if (requestId !== internationalRequestNumber) return;
+    if (!response.ok) throw new Error(data.detail || "International search failed.");
+    latestInternationalOffers = data.international_offers || [];
+    filterInternationalOffers();
+    if (!latestInternationalOffers.length) count.textContent = "No matching offers found in " + selected;
+  } catch (error) {
+    if (requestId !== internationalRequestNumber) return;
+    count.textContent = "Could not search " + selected + ". " + error.message;
+  }
 }
 
 async function fetchLiveToys() {
@@ -1293,32 +1322,27 @@ async function fetchLiveToys() {
   const metal = document.getElementById("metalSel").value;
 
   showPage("resultsPage");
-
   const status = document.getElementById("statusMsg");
   const localSec = document.getElementById("localSection");
   const intlSec = document.getElementById("intlSection");
   latestInternationalOffers = [];
-  document.getElementById("intlCountrySel").innerHTML = '<option value="">Select a country</option>';
+  latestSearchParams = {query, country, province, city, postal_code:postal, age, metal};
+  internationalRequestNumber++;
+  const intlCountrySel = document.getElementById("intlCountrySel");
+  intlCountrySel.innerHTML = '<option value="">Select a country to search</option>';
   document.getElementById("intlGrid").innerHTML = "";
+  document.getElementById("intlCount").textContent = "Select a country to see international offers";
   localSec.style.display = "none";
   intlSec.style.display = "none";
 
   const locText = [city, province, postal, country].filter(Boolean).join(", ");
   status.style.color = "#4e342e";
-  status.textContent = "Searching Local (" + country + ") and International sellers for " + query + " in " + locText + "...";
+  status.textContent = "Searching your local area first, then province/state, then the rest of " + country + "...";
 
   try {
-    const url = "/api/search-toys?query=" + encodeURIComponent(query) +
-      "&country=" + encodeURIComponent(country) +
-      "&province=" + encodeURIComponent(province) +
-      "&city=" + encodeURIComponent(city) +
-      "&postal_code=" + encodeURIComponent(postal) +
-      "&age=" + encodeURIComponent(age) +
-      "&metal=" + encodeURIComponent(metal);
-
-    const res = await fetch(url);
+    const params = new URLSearchParams(latestSearchParams);
+    const res = await fetch("/api/search-toys?" + params.toString());
     const data = await res.json();
-
     if (!res.ok || data.error || data.detail) {
       status.textContent = data.detail || data.error || "Search failed. Please try again.";
       status.style.color = "#dc2626";
@@ -1326,28 +1350,30 @@ async function fetchLiveToys() {
     }
 
     const localList = data.local_offers || [];
-    const intlList = data.international_offers || [];
-    latestInternationalOffers = intlList;
     latestAgeFilter = age; latestMetalFilter = metal;
+    const scopeLabels = {local:"Local area", province:"Province / state", country:"Same country"};
+    const scopeLabel = scopeLabels[data.local_scope] || "Same country";
+    status.textContent = localList.length
+      ? scopeLabel + " results for " + query + " in " + (data.area_label || locText) + ". " + (data.note || "")
+      : "No matching local, provincial or same-country listings were found for " + query + ". " + (data.note || "");
 
-    status.textContent = "Results for " + query + " in " + (data.area_label || locText) + ". " + (data.note || "");
-
-    document.getElementById("localHeading").textContent = "Product Search Listings (destination not verified)";
-    document.getElementById("localCount").textContent = localList.length + " Local Offers";
+    document.getElementById("localHeading").textContent = "1. " + scopeLabel + " Toy Offers";
+    document.getElementById("localCount").textContent = localList.length + " Offers";
     renderOfferCards(localList, document.getElementById("localGrid"), age, metal);
     localSec.style.display = "block";
 
-    document.getElementById("intlHeading").textContent = "International / Cross-Border Offers";
-    const intlCountrySel = document.getElementById("intlCountrySel");
-    const availableCountries = [...new Set(intlList.map(item => item.market).filter(Boolean))].sort();
-    availableCountries.forEach(name => { const option=document.createElement("option"); option.value=name; option.textContent=name; intlCountrySel.appendChild(option); });
-    intlSec.style.display = availableCountries.length ? "block" : "none";
-    if (availableCountries.length) {
-      intlCountrySel.value = availableCountries[0];
-      filterInternationalOffers();
+    const availableCountries = (data.international_countries || []).filter(name => name && name !== country);
+    availableCountries.forEach(name => {
+      const option = document.createElement("option");
+      option.value = name; option.textContent = name;
+      intlCountrySel.appendChild(option);
+    });
+    intlSec.style.display = "block";
+    if (!availableCountries.length) {
+      intlCountrySel.disabled = true;
+      document.getElementById("intlCount").textContent = "No international search markets are configured yet.";
     } else {
-      document.getElementById("intlCount").textContent = "No matching international offers";
-      document.getElementById("intlGrid").innerHTML = "";
+      intlCountrySel.disabled = false;
     }
   } catch (err) {
     status.textContent = "Connection error: " + err.message;
