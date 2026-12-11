@@ -102,6 +102,8 @@ for table_name, column_name, sql_type in [
 app = FastAPI(title="Global AI Toy Finder API", version="2.0.0")
 logger = logging.getLogger("global_toy_finder.search")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Content-Type", "X-Admin-Key", "Authorization"])
+SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
+# Optional legacy fallback; Serper is the primary shopping provider.
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
 COMMISSION_RATE = Decimal("0.05")
@@ -497,118 +499,196 @@ def seller_delete_toy(toy_id: int, authorization: Optional[str] = Header(default
         db.close()
 
 @app.get("/api/search-toys")
-def search_toys(query: str = Query(..., min_length=2, max_length=120), country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "", age: str = "All", metal: str = "All"):
+def search_toys(
+    query: str = Query(..., min_length=2, max_length=120),
+    country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "",
+    age: str = "All", metal: str = "All", international_country: str = "",
+):
     country_key = country.strip().upper()
+    province_value = province.strip()
+    city_value = city.strip()
+    postal_value = postal_code.strip()
+    international_key = international_country.strip().upper()
     local_cfg = COUNTRY_SEARCH.get(country_key) or ((COUNTRY_ISO.get(country_key), "google.com", "USD") if COUNTRY_ISO.get(country_key) else None)
     terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, "")]
     base_query = " ".join(x for x in terms if x)
-    endpoint = "https://serpapi.com/search.json"
 
-    # Search the selected country plus only Google Shopping markets supported by SerpApi.
-    # A market failure must never cancel successful results from other countries.
-    supported_gl = {
-        "ai", "ar", "aw", "au", "at", "be", "bm", "br", "io", "ca", "ky", "cl",
-        "cx", "cc", "co", "cz", "dk", "fk", "fi", "fr", "gf", "pf", "tf", "de",
-        "gr", "gp", "hm", "hk", "hu", "in", "id", "ie", "it", "jp", "kr", "my",
-        "mq", "yt", "mx", "ms", "nl", "nc", "nz", "nf", "no", "ph", "pl", "pt",
-        "re", "ro", "ru", "pm", "sa", "sg", "sk", "za", "gs", "es", "se", "ch",
-        "tw", "th", "tk", "tr", "tc", "ua", "ae", "uk", "gb", "us", "vn", "vg", "wf"
-    }
-    markets = []
-    if SERPAPI_KEY and local_cfg and local_cfg[0] in supported_gl:
-        markets = [(country_key, local_cfg, "local")]
-        seen = {local_cfg[0]}
-        for name, cfg in COUNTRY_SEARCH.items():
-            if cfg[0] in supported_gl and cfg[0] not in seen:
-                markets.append((name, cfg, "international"))
-                seen.add(cfg[0])
-
-    local, international, failed_markets = [], [], []
-    def search_market(market):
-        market_name, (gl, domain, currency), bucket = market
-        params = {"engine":"google_shopping", "q":base_query, "gl":gl,
-                  "hl":"en", "api_key":SERPAPI_KEY, "num":10}
+    def parse_price(price_text):
+        if not price_text:
+            return None
+        raw = str(price_text).replace(",", "")
+        match = re.search(r"-?\d+(?:\.\d{1,2})?", raw)
+        if not match:
+            return None
         try:
-            resp = requests.get(endpoint, params=params, timeout=25)
-            resp.raise_for_status()
-            data = resp.json()
-            if data.get("error"):
-                return market_name, bucket, [], str(data.get("error"))
+            return float(match.group(0))
+        except (TypeError, ValueError):
+            return None
+
+    def search_market(market_name, cfg, search_query, scope_label):
+        gl, domain, currency = cfg
+        try:
+            if SERPER_API_KEY:
+                resp = requests.post(
+                    "https://google.serper.dev/shopping",
+                    headers={"X-API-KEY": SERPER_API_KEY, "Content-Type": "application/json"},
+                    json={"q": search_query, "gl": gl, "hl": "en", "num": 10},
+                    timeout=25,
+                )
+                resp.raise_for_status()
+                raw_items = resp.json().get("shopping", [])
+            elif SERPAPI_KEY:
+                resp = requests.get(
+                    "https://serpapi.com/search.json",
+                    params={"engine": "google_shopping", "q": search_query, "gl": gl,
+                            "google_domain": domain, "hl": "en", "api_key": SERPAPI_KEY, "num": 10},
+                    timeout=25,
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                if data.get("error"):
+                    return [], str(data.get("error"))
+                raw_items = data.get("shopping_results", [])
+            else:
+                return [], None
+
             found = []
-            for item in data.get("shopping_results", [])[:10]:
+            for item in raw_items[:10]:
+                title = str(item.get("title") or "Product listing")
                 price = item.get("price")
                 amount = item.get("extracted_price")
+                if amount is None:
+                    amount = parse_price(price)
                 link = item.get("link") or item.get("product_link")
-                if not price or amount is None or not link or not link.startswith("https://"):
+                if not price or amount is None or not link or not str(link).startswith(("https://", "http://")):
                     continue
-                if BLOCKED_PRODUCT_TERMS.search(str(item.get("title", ""))):
+                if BLOCKED_PRODUCT_TERMS.search(title):
                     continue
-                found.append({"title":item.get("title", "Product listing"),
-                    "seller":item.get("source", "Retailer"), "price":price,
-                    "extracted_price":amount, "currency":item.get("currency", currency),
-                    "market":market_name, "delivery":"Shipping to your postal code is not verified; check retailer.",
-                    "city_badge":("Selected country market: " if bucket == "local" else "International search market: ") + market_name,
-                    "image_url":item.get("thumbnail", ""), "buy_link":link,
-                    "seller_type":"Retailer", "age_category":age, "metal_years":metal})
-            return market_name, bucket, found, None
+                found.append({
+                    "title": title, "seller": item.get("source", "Retailer"),
+                    "price": str(price), "extracted_price": amount,
+                    "currency": item.get("currency") or currency, "market": market_name,
+                    "delivery": item.get("delivery") or "Shipping to your postal code is not verified; check retailer.",
+                    "city_badge": scope_label,
+                    "image_url": item.get("imageUrl") or item.get("thumbnail") or "",
+                    "buy_link": link, "seller_type": "International Retailer" if market_name != country_key else "Retailer",
+                    "age_category": age, "metal_years": metal,
+                    "rating": item.get("rating"), "rating_count": item.get("ratingCount"),
+                })
+            return found, None
         except (requests.RequestException, ValueError, TypeError) as exc:
-            return market_name, bucket, [], str(exc)
+            logger.warning("Shopping search failed for market %s (%s): %s", market_name, scope_label, exc)
+            return [], str(exc)
 
-    # Parallel retailer lookups; unavailable markets are skipped without affecting seller listings.
-    if markets:
-        with ThreadPoolExecutor(max_workers=10) as pool:
-            for market_name, bucket, found, error in pool.map(search_market, markets):
-                if error:
-                    failed_markets.append(market_name)
-                    logger.warning("Shopping search failed for market %s: %s", market_name, error)
-                    continue
-                (local if bucket == "local" else international).extend(found)
-
-    # Approved seller products are merged into the same toy result sections.
+    # Get eligible seller listings once, then apply the same location fallback order.
     db = SessionLocal()
     try:
         seller_rows = db.execute(select(Seller, SellerToy).join(SellerToy, SellerToy.seller_id == Seller.id).where(
             Seller.status.in_(["active", "approved"]), SellerToy.status.in_(["published", "approved"]))).all()
-        query_terms = [part for part in re.findall(r"[a-z0-9]+", query.lower()) if len(part) > 1]
-        for seller, toy in seller_rows:
-            if age != "All" and toy.age_range not in {"All ages", age}:
-                continue
-            title_lower = (toy.title + " " + (toy.description or "") + " " + (toy.category or "")).lower()
-            if BLOCKED_PRODUCT_TERMS.search(title_lower):
-                continue
-            if query_terms and not all(term in title_lower for term in query_terms):
-                continue
-            bucket = "local" if seller.country.strip().upper() == country_key else "international"
-            listing = {"title":toy.title, "seller":seller.store_name,
-                "price":f"{toy.price} {toy.currency}", "extracted_price":float(toy.price),
-                "currency":toy.currency, "market":seller.country,
-                "delivery":f"Store: {seller.store_address}, {seller.city}, {seller.province}, {seller.country}. Confirm availability and payment details with seller.",
-                "city_badge":f"Registered seller · {seller.city}, {seller.province}",
-                "image_url":toy.image_url or "", "buy_link":toy.product_url or "",
-                "seller_type":"Registered Seller", "age_category":toy.age_range, "metal_years":toy.category,
-                "seller_id":seller.id, "store_website":seller.store_url or "", "seller_email":seller.email}
-            (local if bucket == "local" else international).append(listing)
     finally:
         db.close()
 
-    available_countries = sorted({item["market"] for item in international})
-    note = "Registered seller toy listings publish automatically after content checks. Confirm stock, delivery, final price and payment arrangements with the seller before paying. Retailer shipping is not verified."
-    if not SERPAPI_KEY:
-        note = "Showing published registered-seller toy listings. Live retailer search is not configured yet; add SERPAPI_KEY to enable retailer offers."
-    if failed_markets:
-        note += f" Some international markets were temporarily unavailable ({len(failed_markets)} skipped); successful country results are still shown."
-    if SERPAPI_KEY and local_cfg and local_cfg[0] not in supported_gl:
-        note += f" Live retailer search is not supported for {country}; registered seller listings can still appear."
+    query_terms = [part for part in re.findall(r"[a-z0-9]+", query.lower()) if len(part) > 1]
+    def seller_listing(seller, toy):
+        return {
+            "title": toy.title, "seller": seller.store_name,
+            "price": f"{toy.price} {toy.currency}", "extracted_price": float(toy.price),
+            "currency": toy.currency, "market": seller.country,
+            "delivery": f"Store: {seller.store_address}, {seller.city}, {seller.province}, {seller.country}. Confirm availability and payment details with seller.",
+            "city_badge": f"Registered seller · {seller.city}, {seller.province}",
+            "image_url": toy.image_url or "", "buy_link": toy.product_url or "",
+            "seller_type": "Registered Seller", "age_category": toy.age_range, "metal_years": toy.category,
+            "seller_id": seller.id, "store_website": seller.store_url or "", "seller_email": seller.email,
+        }
+
+    matching_sellers = []
+    for seller, toy in seller_rows:
+        if age != "All" and toy.age_range not in {"All ages", age}:
+            continue
+        title_lower = (toy.title + " " + (toy.description or "") + " " + (toy.category or "")).lower()
+        if BLOCKED_PRODUCT_TERMS.search(title_lower):
+            continue
+        if query_terms and not all(term in title_lower for term in query_terms):
+            continue
+        matching_sellers.append((seller, toy))
+
+    local, international, failed_searches = [], [], []
+    local_scope = "country"
+    if international_key:
+        # International search is deliberately opt-in: only search the country selected
+        # in the international dropdown. No other overseas market is queried.
+        if international_key == country_key:
+            raise HTTPException(422, "Choose a country different from your selected home country.")
+        intl_cfg = COUNTRY_SEARCH.get(international_key)
+        if not intl_cfg:
+            raise HTTPException(422, f"International shopping search is not configured for {international_country} yet.")
+        international, error = search_market(
+            international_key, intl_cfg, f"{base_query} {international_key}",
+            f"International search market: {international_key}",
+        )
+        if error:
+            failed_searches.append(international_key)
+        for seller, toy in matching_sellers:
+            if seller.country.strip().upper() == international_key:
+                international.append(seller_listing(seller, toy))
+        available_countries = sorted(name for name in COUNTRY_SEARCH if name != country_key)
+    else:
+        # Strict fallback: city/postal area -> province/state -> rest of selected country.
+        tiers = []
+        if city_value or postal_value:
+            local_text = " ".join(x for x in [city_value, province_value, postal_value] if x)
+            local_label = city_value or postal_value
+            tiers.append(("local", local_text, f"Local area: {local_label}"))
+        if province_value:
+            tiers.append(("province", " ".join(x for x in [province_value, country_key] if x), f"Province/state: {province_value}"))
+        tiers.append(("country", country_key, f"Same country: {country_key}"))
+
+        for tier_name, location_text, badge in tiers:
+            tier_sellers = []
+            for seller, toy in matching_sellers:
+                if seller.country.strip().upper() != country_key:
+                    continue
+                seller_city = (seller.city or "").strip().casefold()
+                seller_province = (seller.province or "").strip().casefold()
+                seller_postal = (seller.postal_code or "").strip().casefold().replace(" ", "")
+                shopper_postal = postal_value.casefold().replace(" ", "")
+                if tier_name == "local" and ((city_value and seller_city == city_value.casefold()) or
+                        (shopper_postal and seller_postal and seller_postal == shopper_postal)):
+                    tier_sellers.append(seller_listing(seller, toy))
+                elif tier_name == "province" and seller_province == province_value.casefold():
+                    tier_sellers.append(seller_listing(seller, toy))
+                elif tier_name == "country":
+                    tier_sellers.append(seller_listing(seller, toy))
+            tier_offers = tier_sellers
+            if not tier_offers and (SERPER_API_KEY or SERPAPI_KEY) and local_cfg:
+                tier_query = f"{base_query} {location_text}".strip()
+                found, error = search_market(country_key, local_cfg, tier_query, badge)
+                tier_offers.extend(found)
+                if error:
+                    failed_searches.append(tier_name)
+            if tier_offers:
+                local = tier_offers
+                local_scope = tier_name
+                break
+        available_countries = sorted(name for name in COUNTRY_SEARCH if name != country_key)
+
+    note = "Local search falls back from city to province/state to the rest of the selected country. Retailer shipping and stock are not verified."
+    if not SERPER_API_KEY and not SERPAPI_KEY:
+        note = "Showing published registered-seller toy listings. Live retailer search is not configured yet; add SERPER_API_KEY to enable Serper Shopping offers."
+    elif SERPER_API_KEY:
+        note += " Only the selected local fallback level is searched; international markets are searched only after you choose one from the dropdown."
+    if failed_searches:
+        note += " Some requested searches were temporarily unavailable; please try again shortly."
     if not local and not international:
-        empty_note = "No matching priced listings were returned. Try a broader toy name."
-        if failed_markets:
-            empty_note += " Some shopping markets could not be reached; please try again shortly."
-        return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
-                "local_offers":[], "international_offers":[],
-                "international_countries":[], "note":empty_note}
-    return {"area_label":", ".join(x for x in [city, province, postal_code, country] if x),
-            "local_offers":local, "international_offers":international,
-            "international_countries":available_countries, "note":note}
+        note += " No matching priced listings were returned. Try a broader toy name."
+    return {
+        "area_label": ", ".join(x for x in [city_value, province_value, postal_value, country_key] if x),
+        "local_scope": local_scope,
+        "local_offers": local,
+        "international_offers": international,
+        "international_countries": available_countries,
+        "note": note,
+    }
 
 @app.post("/api/admin/sellers/{seller_id}/status")
 def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_key: Optional[str] = Header(default=None)):
