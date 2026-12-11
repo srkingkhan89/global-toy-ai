@@ -38,6 +38,8 @@ class Seller(Base):
     store_address = Column(String(500), nullable=False, default="")
     password_hash = Column(String(256), nullable=True)
     seller_channel = Column(String(40), nullable=False, default="Online Store")
+    delivery_available = Column(Boolean, nullable=False, default=False)
+    in_store_pickup = Column(Boolean, nullable=False, default=False)
     agreed_5pct = Column(Boolean, nullable=False, default=False)
     status = Column(String(24), nullable=False, default="active")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -92,6 +94,8 @@ def ensure_column(table_name, column_name, sql_type):
 for table_name, column_name, sql_type in [
     ("sellers", "store_address", "VARCHAR(500) NOT NULL DEFAULT ''"),
     ("sellers", "password_hash", "VARCHAR(256)"),
+    ("sellers", "delivery_available", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("sellers", "in_store_pickup", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("seller_toys", "category", "VARCHAR(80) NOT NULL DEFAULT 'Educational Toys'"),
     ("seller_toys", "description", "TEXT"),
     ("seller_toys", "age_range", "VARCHAR(24) NOT NULL DEFAULT 'All ages'"),
@@ -229,6 +233,12 @@ class SellerRegistration(BaseModel):
     store_address: str = Field(min_length=5, max_length=500)
     postal_code: str = Field(default="", max_length=32)
     store_url: str = Field(default="", max_length=500)
+    delivery_available: bool = False
+    in_store_pickup: bool = False
+
+class SellerFulfilmentUpdate(BaseModel):
+    delivery_available: bool = False
+    in_store_pickup: bool = False
 
 class SellerLogin(BaseModel):
     email: str = Field(min_length=5, max_length=254)
@@ -317,6 +327,7 @@ def seller_public(seller):
         "email": seller.email, "country": seller.country, "province": seller.province or "",
         "city": seller.city, "store_address": seller.store_address or "",
         "postal_code": seller.postal_code or "", "store_url": seller.store_url or "",
+        "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
         "status": seller.status}
 
 @app.get("/seller-registration")
@@ -355,6 +366,8 @@ def register_seller(payload: SellerRegistration):
         raise HTTPException(422, "Enter a valid email address.")
     if payload.store_url and not valid_store_url(payload.store_url):
         raise HTTPException(422, "Store website must start with https:// or http://.")
+    if not (payload.delivery_available or payload.in_store_pickup):
+        raise HTTPException(422, "Choose delivery, in-store purchase, or both.")
     db = SessionLocal()
     try:
         seller = Seller(store_name=payload.store_name.strip(), owner_name=payload.owner_name.strip(),
@@ -362,11 +375,12 @@ def register_seller(payload: SellerRegistration):
             province=payload.province.strip(), city=payload.city.strip(),
             postal_code=payload.postal_code.strip(), store_address=payload.store_address.strip(),
             store_url=payload.store_url.strip(), password_hash=hash_password(payload.password),
+            delivery_available=payload.delivery_available, in_store_pickup=payload.in_store_pickup,
             seller_channel="Online Store", agreed_5pct=False, status="active")
         db.add(seller); db.flush()
         token = create_seller_session(db, seller.id)
         db.commit(); db.refresh(seller)
-        return {"status":"active", "message":"Your seller account is ready. Sign in to your dashboard to add toys. Permitted toy listings publish automatically.",
+        return {"status":"active", "message":"Your seller account is ready. Your dashboard is opening now. Permitted toy listings publish automatically.",
                 "seller_id":seller.id, "access_token":token, "seller":seller_public(seller)}
     except IntegrityError:
         db.rollback(); raise HTTPException(409, "A seller account with this email already exists. Please sign in instead.")
@@ -408,6 +422,20 @@ def update_seller_profile(payload: SellerProfileUpdate, authorization: Optional[
             setattr(seller, field, getattr(payload, field).strip())
         db.commit(); db.refresh(seller)
         return {"seller":seller_public(seller), "message":"Seller profile updated."}
+    finally:
+        db.close()
+
+@app.put("/api/seller/fulfilment")
+def update_seller_fulfilment(payload: SellerFulfilmentUpdate, authorization: Optional[str] = Header(default=None)):
+    if not (payload.delivery_available or payload.in_store_pickup):
+        raise HTTPException(422, "Choose delivery, in-store purchase, or both.")
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        seller.delivery_available = payload.delivery_available
+        seller.in_store_pickup = payload.in_store_pickup
+        db.commit(); db.refresh(seller)
+        return {"seller": seller_public(seller), "message": "Delivery and in-store purchase options updated."}
     finally:
         db.close()
 
@@ -599,6 +627,7 @@ def search_toys(
             "image_url": toy.image_url or "", "buy_link": toy.product_url or "",
             "seller_type": "Registered Seller", "age_category": toy.age_range, "metal_years": toy.category,
             "seller_id": seller.id, "store_website": seller.store_url or "", "seller_email": seller.email,
+            "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
         }
 
     matching_sellers = []
