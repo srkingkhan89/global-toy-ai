@@ -299,7 +299,6 @@
       <div class="dropdown-content" id="menuDropdown">
         <a href="/" onclick="navigatePage(event, 'homePage', '/')">Home / Search Toys</a>
         <a href="/seller-registration" onclick="navigatePage(event, 'sellerPage', '/seller-registration')">Seller Registration / Login</a>
-        <a href="/seller-dashboard" onclick="navigatePage(event, 'sellerDashboardPage', '/seller-dashboard')">Seller Dashboard</a>
         <a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">Subscription</a>
         <a href="/about" onclick="navigatePage(event, 'aboutPage', '/about')">About the Website</a>
         <a href="/privacy-policy" onclick="navigatePage(event, 'privacyPage', '/privacy-policy')">Privacy Policy</a>
@@ -425,6 +424,12 @@
             <div class="field" style="grid-column:1/-1;"><label for="regAddress">Full Store Address *</label><input type="text" id="regAddress" placeholder="Street address, building, unit or shop number" autocomplete="street-address"></div>
             <div class="field" style="grid-column:1/-1;"><label for="regUrl">Store Website (Optional)</label><input type="url" id="regUrl" placeholder="https://yourstore.com (optional)"></div>
           </div>
+          <div class="panel-section-title" style="margin-top:18px;">How Customers Can Buy From You</div>
+          <div class="dash-form-grid">
+            <label class="field" style="display:flex;align-items:center;gap:9px;"><input type="checkbox" id="regDelivery" style="width:auto;"> Delivery available</label>
+            <label class="field" style="display:flex;align-items:center;gap:9px;"><input type="checkbox" id="regPickup" style="width:auto;"> In-store purchase / pickup</label>
+          </div>
+          <p class="field-help">Select at least one. You can change these options later in your seller dashboard.</p>
           <div class="agree-box" style="margin-top:16px;">
             <input type="checkbox" id="sellerConfirm">
             <label for="sellerConfirm" style="font-size:13px;color:#3e2723;cursor:pointer;">I confirm that my business information is accurate and I will list children's toys only. Prohibited adult or non-toy products are not allowed.</label>
@@ -459,6 +464,7 @@
           <button type="button" data-dash="listings" onclick="showSellerSection('listings')">My Toy Listings</button>
           <button type="button" data-dash="addToy" onclick="openNewToyForm()">Add New Toy</button>
           <button type="button" data-dash="profile" onclick="showSellerSection('profile')">My Profile</button>
+          <button type="button" data-dash="fulfilment" onclick="showSellerSection('fulfilment')">Delivery &amp; Pickup</button>
           <button type="button" data-dash="settings" onclick="showSellerSection('settings')">Settings</button>
           <button type="button" data-dash="subscription" onclick="showSellerSection('subscription')">Subscription</button>
           <button type="button" onclick="logoutSeller()">Sign Out</button>
@@ -517,6 +523,17 @@
             </div>
             <button class="btn-search" type="submit">Save Profile</button><div id="profileStatus" role="status" aria-live="polite"></div>
           </form>
+        </section>
+        <section id="dashFulfilment" class="panel-card seller-dash-section">
+          <h2>Delivery &amp; In-Store Purchase</h2>
+          <p>Choose the ways customers can receive toys from your store. These options appear on your product cards in search results.</p>
+          <div class="dash-form-grid" style="margin-top:16px;">
+            <label class="field" style="display:flex;align-items:center;gap:9px;"><input type="checkbox" id="sellerDelivery" style="width:auto;"> Delivery available</label>
+            <label class="field" style="display:flex;align-items:center;gap:9px;"><input type="checkbox" id="sellerPickup" style="width:auto;"> In-store purchase / pickup</label>
+          </div>
+          <p class="field-help">Choose at least one option. Only select delivery if you can arrange delivery for customers.</p>
+          <button type="button" class="btn-search" onclick="saveSellerFulfilment()">Save Delivery &amp; Pickup Options</button>
+          <div id="fulfilmentStatus" role="status" aria-live="polite" style="margin-top:10px;"></div>
         </section>
         <section id="dashSettings" class="panel-card seller-dash-section">
           <h2>Account Settings</h2>
@@ -843,7 +860,7 @@ function initCountries() {
   const cSel = document.getElementById("countrySel");
   const regCSel = document.getElementById("regCountry");
   cSel.innerHTML = ""; regCSel.innerHTML = "";
-  const countryNames = Array.from(new Set(globalCountryNames.concat(Object.keys(worldData)))).filter(name=>!["DAMMAM","SCOTLAND"].includes(name)).sort((a,b)=>a.localeCompare(b));
+  const countryNames = Array.from(new Set(globalCountryNames.concat(Object.keys(worldData), ["CHINA"]))).filter(name=>!["DAMMAM","SCOTLAND"].includes(name)).sort((a,b)=>a.localeCompare(b));
   countryNames.forEach(country => {
     [cSel, regCSel].forEach(sel => {
       const opt=document.createElement("option"); opt.value=country; opt.textContent=country; sel.appendChild(opt);
@@ -1010,11 +1027,14 @@ async function submitSellerRegistration() {
     store_name:value("regStore"), owner_name:value("regOwner"), email:value("regEmail"),
     password:document.getElementById("regPassword").value,
     country:value("regCountry"), province, city, postal_code:value("regPostal"),
-    store_address:value("regAddress"), store_url:value("regUrl")
+    store_address:value("regAddress"), store_url:value("regUrl"),
+    delivery_available:document.getElementById("regDelivery").checked,
+    in_store_pickup:document.getElementById("regPickup").checked
   };
   if(!payload.store_name||!payload.owner_name||!payload.email||payload.password.length<10||!payload.country||!payload.city||!payload.store_address) {
     setSellerStatus("regStatus","Please complete all required fields. Password must contain at least 10 characters."); return;
   }
+  if(!payload.delivery_available&&!payload.in_store_pickup) { setSellerStatus("regStatus","Choose delivery, in-store purchase, or both."); return; }
   if(!document.getElementById("sellerConfirm").checked) {
     setSellerStatus("regStatus","Please confirm the seller rules and children's-toys-only policy."); return;
   }
@@ -1065,12 +1085,14 @@ async function loadSellerDashboard() {
   document.getElementById("dashPublishedToys").textContent=sellerToyCache.filter(t=>t.status==="published").length;
   document.getElementById("dashOutOfStock").textContent=sellerToyCache.filter(t=>Number(t.quantity)===0).length;
   fillSellerProfile();
+  document.getElementById("sellerDelivery").checked=!!currentSeller.delivery_available;
+  document.getElementById("sellerPickup").checked=!!currentSeller.in_store_pickup;
   renderSellerListings();
 }
 
 function showSellerSection(section) {
   document.querySelectorAll(".seller-dash-section").forEach(el=>el.classList.remove("active"));
-  const map={overview:"dashOverview",listings:"dashListings",addToy:"dashAddToy",profile:"dashProfile",settings:"dashSettings",subscription:"dashSubscription"};
+  const map={overview:"dashOverview",listings:"dashListings",addToy:"dashAddToy",profile:"dashProfile",fulfilment:"dashFulfilment",settings:"dashSettings",subscription:"dashSubscription"};
   document.getElementById(map[section]||"dashOverview").classList.add("active");
   document.querySelectorAll(".dashboard-nav button[data-dash]").forEach(btn=>btn.classList.toggle("active",btn.dataset.dash===section));
 }
@@ -1169,6 +1191,20 @@ async function saveSellerProfile(event) {
     document.getElementById("profileStatus").textContent=data.message;
   } catch(err){document.getElementById("profileStatus").style.color="#dc2626";document.getElementById("profileStatus").textContent=err.message;}
 }
+async function saveSellerFulfilment() {
+  const payload={
+    delivery_available:document.getElementById("sellerDelivery").checked,
+    in_store_pickup:document.getElementById("sellerPickup").checked
+  };
+  const status=document.getElementById("fulfilmentStatus");
+  if(!payload.delivery_available&&!payload.in_store_pickup){status.style.color="#dc2626";status.textContent="Choose delivery, in-store purchase, or both.";return;}
+  try {
+    const data=await sellerApi("/api/seller/fulfilment",{method:"PUT",body:JSON.stringify(payload)});
+    currentSeller=data.seller;
+    status.style.color="#166534";status.textContent=data.message;
+  } catch(err){status.style.color="#dc2626";status.textContent=err.message;}
+}
+
 async function logoutSeller() {
   try {if(sellerAccessToken) await sellerApi("/api/seller/logout",{method:"POST"});} catch(e) {}
   sellerAccessToken="";currentSeller=null;sellerToyCache=[];sessionStorage.removeItem("toySellerToken");
@@ -1233,6 +1269,10 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     badgesDiv.appendChild(makeBadge(item.city_badge, badgeClass));
     badgesDiv.appendChild(makeBadge("Age: " + displayAge, "b-spec"));
     badgesDiv.appendChild(makeBadge(displayMetal, "b-spec"));
+    if (item.seller_type === "Registered Seller") {
+      if (item.delivery_available) badgesDiv.appendChild(makeBadge("Delivery", "b-local"));
+      if (item.in_store_pickup) badgesDiv.appendChild(makeBadge("In-store purchase", "b-local"));
+    }
     body.appendChild(badgesDiv);
 
     const footer = document.createElement("div");
