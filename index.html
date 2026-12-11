@@ -294,13 +294,14 @@
   <a class="brand-logo" href="/" onclick="navigatePage(event, 'homePage', '/')" aria-label="Global AI Toy Finder home"><span class="toy-globe"><span>TOY</span></span><span class="brand-copy"><strong>Global AI</strong><small>Toy Finder · Worldwide</small></span></a>
   <div class="nav-actions">
     <button type="button" class="btn-seller-reg" onclick="showPage('sellerPage', '/seller-registration')">Seller Portal</button>
+    <a href="/about" class="btn-menu" style="text-decoration:none;display:inline-flex;align-items:center;" onclick="navigatePage(event, 'aboutPage', '/about')">About Us</a>
+    <button type="button" class="btn-menu" onclick="openAdminPanel()">Admin</button>
     <div class="menu-wrap">
       <button type="button" class="btn-menu" onclick="toggleMenu()">Menu &#9662;</button>
       <div class="dropdown-content" id="menuDropdown">
         <a href="/" onclick="navigatePage(event, 'homePage', '/')">Home / Search Toys</a>
         <a href="/seller-registration" onclick="navigatePage(event, 'sellerPage', '/seller-registration')">Seller Registration / Login</a>
         <a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">Subscription</a>
-        <a href="/about" onclick="navigatePage(event, 'aboutPage', '/about')">About the Website</a>
         <a href="/privacy-policy" onclick="navigatePage(event, 'privacyPage', '/privacy-policy')">Privacy Policy</a>
         <a href="/terms" onclick="navigatePage(event, 'termsPage', '/terms')">Terms &amp; Conditions</a>
       </div>
@@ -363,6 +364,8 @@
             
             <option value="BPA-Free Plastic (0+ Yrs)">BPA-Free Plastic (0+ Yrs)</option>
           </select>
+          <label for="toyScaleSearch" style="margin-top:10px;display:block;">Toy Scale</label>
+          <select id="toyScaleSearch"><option value="">All scales</option><option>1:6</option><option>1:12</option><option>1:18</option><option>1:24</option><option>1:32</option><option>1:43</option><option>1: Scale</option><option>Not specified</option></select>
         </div>
         <div class="field">
           <label for="queryInput">Toy Name or Brand (Live typing suggestions)</label>
@@ -495,6 +498,7 @@
                 <option>Educational Toys</option><option>Baby &amp; Toddler Toys</option><option>Building &amp; Construction Toys</option><option>Dolls &amp; Action Figures</option><option>Plush &amp; Soft Toys</option><option>Puzzles &amp; Board Games</option><option>Outdoor &amp; Sports Toys</option><option>Arts, Crafts &amp; Creative Toys</option><option>Musical Toys</option><option>Remote-Control Toys</option><option>Vehicles &amp; Toy Models</option><option>Pretend Play Toys</option><option>Collectible Toys (Under 18)</option><option>Other Children's Toys</option>
               </select></div>
               <div class="field"><label for="toyAge">Recommended Age *</label><select id="toyAge"><option>All ages</option><option>0-3 Years</option><option>4-7 Years</option><option>8-12 Years</option><option>13-17 Years</option></select></div>
+              <div class="field"><label for="toyScale">Toy Scale (Optional)</label><select id="toyScale"><option value="">Not specified</option><option>1:6</option><option>1:12</option><option>1:18</option><option>1:24</option><option>1:32</option><option>1:43</option><option>1:64</option><option>1: Scale</option><option>Other</option></select></div>
               <div class="field"><label for="toyPrice">Price *</label><input id="toyPrice" type="number" min="0.01" step="0.01" required></div>
               <div class="field"><label for="toyCurrency">Currency *</label><select id="toyCurrency"><option>CAD</option><option>USD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>INR</option><option>PKR</option><option>BRL</option><option>SGD</option><option>AED</option><option>SAR</option><option>JPY</option><option>CNY</option><option>NZD</option><option>ZAR</option></select></div>
               <div class="field"><label for="toyQuantity">Available Quantity</label><input id="toyQuantity" type="number" min="0" step="1" value="1"></div>
@@ -544,6 +548,15 @@
           <h2>Subscription</h2><p>Subscription plans, features and pricing will be announced later. No subscription fee is being collected through this prototype.</p>
         </section>
       </div>
+    </div>
+  </div>
+
+  <div id="adminPage" class="page-section">
+    <button type="button" class="btn-back" onclick="showPage('homePage','/')">&larr; Back to Home</button>
+    <div class="panel-card legal-text"><h2>Website Admin</h2><p>Restricted administration. Enter the ADMIN_API_KEY configured privately in Render.</p>
+      <div class="field"><label for="adminKeyInput">Admin key</label><input id="adminKeyInput" type="password" autocomplete="off"></div>
+      <button class="btn-search" type="button" onclick="loadAdminSellers()">Load seller accounts</button>
+      <div id="adminStatus" role="status" style="margin:12px 0;"></div><div id="adminSellerList"></div>
     </div>
   </div>
 
@@ -804,7 +817,7 @@ window.onclick = function(event) {
 
 const PAGE_PATHS = {
   homePage: "/", sellerPage: "/seller-registration", sellerDashboardPage: "/seller-dashboard",
-  subscriptionPage: "/subscription", aboutPage: "/about", privacyPage: "/privacy-policy", termsPage: "/terms"
+  subscriptionPage: "/subscription", adminPage: "/admin", aboutPage: "/about", privacyPage: "/privacy-policy", termsPage: "/terms"
 };
 function showPage(pageId, path) {
   const pages = document.getElementsByClassName("page-section");
@@ -822,7 +835,7 @@ function navigatePage(event, pageId, path) {
 function pageFromPath(path) {
   return ({
     "/": "homePage", "/seller-registration": "sellerPage", "/seller-dashboard": "sellerDashboardPage",
-    "/subscription": "subscriptionPage", "/about": "aboutPage", "/privacy-policy": "privacyPage", "/terms": "termsPage"
+    "/subscription": "subscriptionPage", "/admin": "adminPage", "/about": "aboutPage", "/privacy-policy": "privacyPage", "/terms": "termsPage"
   })[path] || "homePage";
 }
 window.addEventListener("popstate", () => {
@@ -874,7 +887,9 @@ function initCountries() {
 function setSelectOptions(select, values, placeholder) {
   select.innerHTML = "";
   const first = document.createElement("option"); first.value=""; first.textContent=placeholder; select.appendChild(first);
-  [...new Set(values)].filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(value => {
+  const unique = new Map();
+  values.filter(Boolean).forEach(raw => { const value=String(raw).normalize("NFKC").replace(/\s+/g," ").trim(); const key=value.toLocaleLowerCase(); if(value && !unique.has(key)) unique.set(key,value); });
+  [...unique.values()].sort((a,b)=>a.localeCompare(b)).forEach(value => {
     const option=document.createElement("option"); option.value=value; option.textContent=value; select.appendChild(option);
   });
 }
@@ -1017,6 +1032,36 @@ function setSellerStatus(id, message, good=false) {
   if (el) { el.style.color=good?"#166534":"#dc2626"; el.textContent=message; }
 }
 
+
+async function openAdminPanel(){
+  const key=prompt("Enter the website admin key configured in Render:");
+  if(!key) return;
+  sessionStorage.setItem("toyAdminKey",key);
+  document.getElementById("adminKeyInput").value=key;
+  showPage("adminPage","/admin");
+  await loadAdminSellers();
+}
+async function loadAdminSellers(){
+  const key=document.getElementById("adminKeyInput").value.trim();
+  const status=document.getElementById("adminStatus"), host=document.getElementById("adminSellerList");
+  if(!key){status.textContent="Enter the admin key.";return;}
+  status.textContent="Loading seller accounts..."; host.innerHTML="";
+  try{
+    const res=await fetch("/api/admin/sellers",{headers:{"X-Admin-Key":key}}); const data=await res.json();
+    if(!res.ok) throw new Error(data.detail||"Admin access failed.");
+    status.textContent="Loaded "+data.sellers.length+" seller accounts.";
+    data.sellers.forEach(seller=>{
+      const row=document.createElement("div"); row.className="seller-listing";
+      const info=document.createElement("div"); info.className="listing-meta";
+      info.textContent="#"+seller.id+" · "+seller.store_name+" · "+seller.email+" · "+seller.city+", "+seller.country+" · Status: "+seller.status;
+      const select=document.createElement("select"); ["active","approved","pending_review","rejected"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;select.appendChild(o)}); select.value=seller.status;
+      const btn=document.createElement("button");btn.type="button";btn.className="btn-back";btn.textContent="Save status";
+      btn.onclick=async()=>{try{const r=await fetch("/api/admin/sellers/"+seller.id+"/status",{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Key":key},body:JSON.stringify({status:select.value})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Update failed");info.textContent="#"+seller.id+" · "+seller.store_name+" · Status: "+d.status; }catch(e){status.textContent=e.message;}};
+      row.append(info,select,btn);host.appendChild(row);
+    });
+  }catch(e){status.textContent=e.message;}
+}
+
 async function submitSellerRegistration() {
   const value=id=>document.getElementById(id).value.trim();
   const provinceChoice=value("regProvince");
@@ -1031,9 +1076,17 @@ async function submitSellerRegistration() {
     delivery_available:document.getElementById("regDelivery").checked,
     in_store_pickup:document.getElementById("regPickup").checked
   };
-  if(!payload.store_name||!payload.owner_name||!payload.email||payload.password.length<10||!payload.country||!payload.city||!payload.store_address) {
-    setSellerStatus("regStatus","Please complete all required fields. Password must contain at least 10 characters."); return;
-  }
+  const missing=[];
+  if(!payload.store_name) missing.push("Store / Brand Name");
+  if(!payload.owner_name) missing.push("Owner / Contact Name");
+  if(!payload.email) missing.push("Business Email");
+  if(!payload.country) missing.push("Country");
+  if(!payload.city) missing.push("City");
+  if(!payload.store_address) missing.push("Full Store Address");
+  if(missing.length){setSellerStatus("regStatus","Please complete: "+missing.join(", ")+".");return;}
+  if(payload.password.length<10){setSellerStatus("regStatus","Password must contain at least 10 characters. You entered "+payload.password.length+".");return;}
+  if(payload.password.length>128){setSellerStatus("regStatus","Password cannot exceed 128 characters.");return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){setSellerStatus("regStatus","Enter a valid business email address.");return;}
   if(!payload.delivery_available&&!payload.in_store_pickup) { setSellerStatus("regStatus","Choose delivery, in-store purchase, or both."); return; }
   if(!document.getElementById("sellerConfirm").checked) {
     setSellerStatus("regStatus","Please confirm the seller rules and children's-toys-only policy."); return;
@@ -1127,6 +1180,7 @@ function editSellerToy(id) {
   document.getElementById("toyDescription").value=toy.description||"";
   document.getElementById("toyCategory").value=toy.category;
   document.getElementById("toyAge").value=toy.age_range;
+  document.getElementById("toyScale").value=toy.scale||"";
   document.getElementById("toyPrice").value=toy.price;
   document.getElementById("toyCurrency").value=toy.currency;
   document.getElementById("toyQuantity").value=toy.quantity;
@@ -1144,6 +1198,7 @@ async function saveSellerToy(event) {
     description:document.getElementById("toyDescription").value.trim(),
     category:document.getElementById("toyCategory").value,
     age_range:document.getElementById("toyAge").value,
+    scale:document.getElementById("toyScale").value,
     price:document.getElementById("toyPrice").value,
     currency:document.getElementById("toyCurrency").value,
     quantity:Number(document.getElementById("toyQuantity").value||0),
@@ -1360,13 +1415,14 @@ async function fetchLiveToys() {
   const query = document.getElementById("queryInput").value.trim() || "Educational Toy";
   const age = document.getElementById("ageSel").value;
   const metal = document.getElementById("metalSel").value;
+  const scale = document.getElementById("toyScaleSearch").value;
 
   showPage("resultsPage");
   const status = document.getElementById("statusMsg");
   const localSec = document.getElementById("localSection");
   const intlSec = document.getElementById("intlSection");
   latestInternationalOffers = [];
-  latestSearchParams = {query, country, province, city, postal_code:postal, age, metal};
+  latestSearchParams = {query, country, province, city, postal_code:postal, age, metal, scale};
   internationalRequestNumber++;
   const intlCountrySel = document.getElementById("intlCountrySel");
   intlCountrySel.innerHTML = '<option value="">Select a country to search</option>';
