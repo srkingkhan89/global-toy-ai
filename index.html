@@ -1202,12 +1202,12 @@ async function updateSellerCities() {
   citySel.onchange=()=>{manual.style.display=citySel.value==="__other__"?"block":"none";};
 }
 
-let sellerAccessToken = sessionStorage.getItem("toySellerToken") || "";
+let sellerAccessToken = ""; // Authentication is held in a server-set HttpOnly cookie.
 let currentSeller = null;
 let sellerToyCache = [];
 
 function sellerHeaders() {
-  return {"Content-Type":"application/json", "Authorization":"Bearer " + sellerAccessToken};
+  return {"Content-Type":"application/json"};
 }
 function setSellerStatus(id, message, good=false) {
   const el=document.getElementById(id);
@@ -1278,7 +1278,7 @@ async function submitSellerRegistration() {
     const res=await fetch("/api/register-seller",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const data=await res.json();
     if(!res.ok) throw new Error(data.detail||"Registration failed.");
-    sellerAccessToken=data.access_token; sessionStorage.setItem("toySellerToken",sellerAccessToken);
+    sellerAccessToken="";
     currentSeller=data.seller;
     setSellerStatus("regStatus",data.message||"Account created.",true);
     await loadSellerDashboard();
@@ -1294,7 +1294,7 @@ async function loginSeller() {
     const res=await fetch("/api/seller/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
     const data=await res.json();
     if(!res.ok) throw new Error(data.detail||"Sign in failed.");
-    sellerAccessToken=data.access_token; sessionStorage.setItem("toySellerToken",sellerAccessToken);
+    sellerAccessToken="";
     currentSeller=data.seller;
     await loadSellerDashboard();
     showPage("sellerDashboardPage","/seller-dashboard");
@@ -1309,7 +1309,6 @@ async function sellerApi(path, options={}) {
 }
 
 async function loadSellerDashboard() {
-  if(!sellerAccessToken) return;
   const profile=await sellerApi("/api/seller/profile");
   currentSeller=profile.seller;
   const result=await sellerApi("/api/seller/toys");
@@ -1356,7 +1355,7 @@ async function changeSellerPassword(event) {
   try {
     const result = await sellerApi("/api/seller/password", {method:"POST", body:JSON.stringify({current_password:document.getElementById("currentSellerPassword").value,new_password:document.getElementById("newSellerPassword").value})});
     setSellerStatus("passwordChangeStatus", result.message || "Password changed. Sign in again.", true);
-    sellerAccessToken=""; sessionStorage.removeItem("toySellerToken"); currentSeller=null;
+    sellerAccessToken=""; currentSeller=null;
     document.getElementById("currentSellerPassword").value=""; document.getElementById("newSellerPassword").value="";
     showPage("sellerPage","/seller-registration");
   } catch(error) { setSellerStatus("passwordChangeStatus", error.message); }
@@ -1483,8 +1482,8 @@ async function saveSellerFulfilment() {
 }
 
 async function logoutSeller() {
-  try {if(sellerAccessToken) await sellerApi("/api/seller/logout",{method:"POST"});} catch(e) {}
-  sellerAccessToken="";currentSeller=null;sellerToyCache=[];sessionStorage.removeItem("toySellerToken");
+  try {await sellerApi("/api/seller/logout",{method:"POST"});} catch(e) {}
+  sellerAccessToken="";currentSeller=null;sellerToyCache=[];
   showPage("sellerPage","/seller-registration");
 }
 
@@ -1705,11 +1704,9 @@ window.onload = async function() {
   initCountries();
   buildToyDictionary();
   const initialPage = pageFromPath(window.location.pathname);
-  if (initialPage === "sellerDashboardPage" && sellerAccessToken) {
+  if (initialPage === "sellerDashboardPage") {
     try { await loadSellerDashboard(); showPage("sellerDashboardPage"); }
-    catch (error) { sessionStorage.removeItem("toySellerToken"); sellerAccessToken=""; showPage("sellerPage"); }
-  } else if (initialPage === "sellerDashboardPage") {
-    showPage("sellerPage", "/seller-registration");
+    catch (error) { sellerAccessToken=""; showPage("sellerPage", "/seller-registration"); }
   } else {
     document.querySelectorAll(".page-section").forEach(el=>el.classList.remove("active"));
     document.getElementById(initialPage)?.classList.add("active");
