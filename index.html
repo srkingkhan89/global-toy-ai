@@ -286,6 +286,83 @@
   .dash-form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
   @media(max-width:760px) { .dashboard-shell { grid-template-columns:1fr; } .dashboard-side { position:static; } .dashboard-nav { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+
+  /* Global Toy Finder brand palette: chocolate brown, white and warm cream. */
+  :root {
+    --toy-brown: #6B422D;
+    --toy-brown-dark: #4A2D20;
+    --toy-brown-soft: #A87952;
+    --toy-cream: #F5F0E8;
+    --toy-white: #FFFFFF;
+    --toy-border: #E4D7CB;
+  }
+  body {
+    background-color: var(--toy-cream);
+    background-image: radial-gradient(circle at 10% 10%, #fffaf4 0, transparent 30%), radial-gradient(circle at 90% 0%, #eadccd 0, transparent 26%);
+    color: var(--toy-brown-dark);
+  }
+  .navbar {
+    background: rgba(74,45,32,.98);
+    border-bottom: 1px solid rgba(255,255,255,.16);
+    box-shadow: 0 8px 28px rgba(74,45,32,.20);
+  }
+  .brand-copy strong { color: #fff !important; }
+  .brand-copy small { color: #EAD6C4 !important; }
+  .toy-globe {
+    color: #fff;
+    background: radial-gradient(circle at 30% 25%, #F8E8D8 0%, #C89B75 22%, #8B5A3C 54%, #4A2D20 88%);
+    border-color: rgba(255,244,232,.9);
+    box-shadow: inset -9px -10px 18px rgba(35,18,10,.35), inset 5px 5px 12px rgba(255,255,255,.42), 0 0 0 5px rgba(168,121,82,.14), 0 0 24px rgba(168,121,82,.22);
+  }
+  .toy-globe:before { border-color: rgba(255,239,224,.55); box-shadow: 0 0 0 7px rgba(168,121,82,.10); }
+  .btn-seller-reg, .btn-search, .btn-buy {
+    background: linear-gradient(135deg, #7A4B32, #5A3525) !important;
+    color: #fff !important;
+    box-shadow: 0 6px 16px rgba(74,45,32,.18) !important;
+  }
+  .btn-seller-reg:hover, .btn-search:hover, .btn-buy:hover { background: #4A2D20 !important; }
+  .btn-menu { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); color:#fff; }
+  .hero {
+    background: radial-gradient(circle at 16% 15%, rgba(255,255,255,.16), transparent 30%), radial-gradient(circle at 86% 5%, rgba(168,121,82,.25), transparent 27%), linear-gradient(118deg, #4A2D20 0%, #6B422D 55%, #8A5B3E 100%);
+  }
+  .wallet-pill strong { color: #F4DFCC; }
+  .main-wrap { color: var(--toy-brown-dark); }
+  .panel-card, .card { background: var(--toy-white); border-color: var(--toy-border); box-shadow: 0 12px 32px rgba(74,45,32,.09); }
+  .search-panel { background: linear-gradient(135deg, rgba(255,255,255,.99), rgba(245,240,232,.97)); }
+  .search-panel:after { border-color: rgba(107,66,45,.12); box-shadow: 0 0 0 28px rgba(107,66,45,.025), 0 0 0 58px rgba(107,66,45,.02); }
+  .panel-section-title, .field label, .legal-text h2, .legal-text h3, .legal-text p,
+  .toy-title, .section-banner h2, .delivery-txt, .status-bar { color: var(--toy-brown-dark) !important; }
+  .field input, .field select, #countrySel, #provinceSel, #citySel {
+    border-color: #D8C4B3 !important;
+    color: #3F2A1F !important;
+    background-color: #fff !important;
+  }
+  .field input:focus, .field select:focus, #countrySel:focus, #provinceSel:focus, #citySel:focus {
+    border-color: var(--toy-brown-soft) !important;
+    outline-color: var(--toy-brown-soft) !important;
+    box-shadow: 0 0 0 3px rgba(168,121,82,.13) !important;
+  }
+  .dropdown-content { background:#fff; border-color:var(--toy-border); }
+  .dropdown-content a { color:var(--toy-brown-dark); border-bottom-color:#F0E8E0; }
+  .dropdown-content a:hover, .btn-back:hover { background:var(--toy-cream); }
+  .btn-back { background:#F5F0E8; color:var(--toy-brown-dark); border-color:#D8C4B3; }
+  .section-banner { background:#FBF8F4; border-left-color:var(--toy-brown-soft); }
+  .section-banner.intl { border-left-color:var(--toy-brown); }
+  .section-count, .seller-name { background:#F1E7DD; color:var(--toy-brown-dark); }
+  .price-tag { color:#6B422D; }
+  .b-local, .b-intl, .b-spec { background:#F1E7DD; color:#5A3525; }
+  .b-insta { background:#F7E9E1; color:#75452F; }
+  .card-footer { border-top-color:#EEE5DC; }
+  .toy-img { border-color:var(--toy-border); }
+  .agree-box { background:#FBF5EE; border-color:#C9A98E; }
+  .dashboard-side { background:linear-gradient(160deg,#6B422D,#4A2D20); }
+  .dashboard-nav button.active, .dashboard-nav button:hover { background:#A87952; }
+  .dashboard-stat { background:#F8F4EF; border-color:#E4D7CB; }
+  .dashboard-stat strong { color:#6B422D; }
+  .seller-listing { border-color:#E4D7CB; background:#fff; }
+  .seller-listing img { border-color:#E4D7CB; }
+  .field-help { color:#826B5B; }
+
 </style>
     <meta name="twitter:card" content="summary">
   </head>
