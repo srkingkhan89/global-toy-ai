@@ -363,6 +363,27 @@
   .seller-listing img { border-color:#E4D7CB; }
   .field-help { color:#826B5B; }
 
+
+  .subscription-intro { padding:clamp(22px,4vw,38px); margin-bottom:20px; text-align:center; background:linear-gradient(135deg,#fff 0%,#F5F0E8 100%); }
+  .subscription-intro h2 { color:#4A2D20; font-size:clamp(25px,3vw,36px); margin:6px 0 10px; }
+  .subscription-intro p { color:#624633; max-width:760px; margin:8px auto; }
+  .subscription-eyebrow,.subscription-label { color:#A87952; font-weight:800; letter-spacing:.09em; text-transform:uppercase; font-size:12px; }
+  .subscription-zero { font-weight:800; color:#6B422D !important; }
+  .subscription-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; align-items:stretch; }
+  .subscription-card { background:#fff; border:1px solid #E4D7CB; border-radius:18px; padding:22px 20px; box-shadow:0 12px 30px rgba(74,45,32,.08); display:flex; flex-direction:column; color:#4A2D20; }
+  .subscription-card h3 { font-size:23px; margin:5px 0 10px; color:#4A2D20; }
+  .subscription-featured { border:2px solid #A87952; box-shadow:0 14px 34px rgba(107,66,45,.16); }
+  .subscription-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; margin:4px 0 12px; }
+  .subscription-price strong { font-size:clamp(27px,3vw,35px); color:#6B422D; }
+  .subscription-price span { font-size:13px; color:#795D49; }
+  .listing-limit { background:#F5F0E8; color:#4A2D20; border-radius:10px; padding:10px 12px; font-weight:800; margin:0 0 15px; }
+  .subscription-card ul { padding-left:19px; display:grid; gap:10px; line-height:1.45; }
+  .subscription-card li::marker { color:#A87952; }
+  .subscription-card em { color:#8A6B54; font-size:12px; }
+  .subscription-note { margin-top:18px; padding:17px 20px; color:#624633; background:#FBF8F4; }
+  @media(max-width:1000px) { .subscription-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:560px) { .subscription-grid { grid-template-columns:1fr; } }
+
 </style>
     <meta name="twitter:card" content="summary">
   </head>
@@ -639,7 +660,39 @@
 
   <div id="subscriptionPage" class="page-section">
     <button type="button" class="btn-back" onclick="showPage('homePage')">&larr; Back to Home</button>
-    <div class="panel-card legal-text"><h2>Seller Subscription</h2><p>Subscription plans are being prepared. Plan names, features, and pricing will be added later.</p></div>
+    <section class="subscription-intro panel-card">
+      <p class="subscription-eyebrow">SIMPLE MONTHLY SELLER PLANS</p>
+      <h2>Choose the right space for your toy store</h2>
+      <p>All prices are in Canadian dollars (CAD). Every plan includes a seller profile and store page, with the ability to add, edit and remove toy listings.</p>
+      <p class="subscription-zero">0% sales commission — subscription plans only.</p>
+    </section>
+    <div class="subscription-grid">
+      <article class="subscription-card">
+        <div class="subscription-label">Small sellers</div><h3>Minimum</h3>
+        <div class="subscription-price"><strong>$4.99</strong><span>/ month CAD</span></div>
+        <p class="listing-limit">10 active toy listings</p>
+        <ul><li>Seller profile and store page</li><li>Add, edit and remove toys</li><li>Delivery and in-store purchase option</li></ul>
+      </article>
+      <article class="subscription-card subscription-featured">
+        <div class="subscription-label">Recommended</div><h3>Standard</h3>
+        <div class="subscription-price"><strong>$12.99</strong><span>/ month CAD</span></div>
+        <p class="listing-limit">50 active toy listings</p>
+        <ul><li>Everything in Minimum</li><li>More room for growing toy businesses</li><li>Basic listing performance summary <em>(once developed)</em></li></ul>
+      </article>
+      <article class="subscription-card">
+        <div class="subscription-label">Large stores</div><h3>Maximum</h3>
+        <div class="subscription-price"><strong>$24.99</strong><span>/ month CAD</span></div>
+        <p class="listing-limit">250 active toy listings</p>
+        <ul><li>Everything in Standard</li><li>Advanced visitor and product-view reports <em>(once developed)</em></li><li>Promotional listing options <em>(once developed)</em></li></ul>
+      </article>
+      <article class="subscription-card">
+        <div class="subscription-label">For large sellers</div><h3>Unlimited</h3>
+        <div class="subscription-price"><strong>$49.99</strong><span>/ month CAD</span></div>
+        <p class="listing-limit">Unlimited active toy listings</p>
+        <ul><li>Everything in Maximum</li><li>Multiple store locations <em>(once developed)</em></li><li>Multiple staff accounts <em>(once developed)</em></li><li>Priority support and promotional campaigns <em>(once developed)</em></li></ul>
+      </article>
+    </div>
+    <div class="subscription-note panel-card"><strong>Important:</strong> These are proposed introductory prices, not active charges. Subscription checkout, automatic renewals and paid plan limits are not enabled yet. Features marked “once developed” are planned and are not currently available.</div>
   </div>
 
   <div id="aboutPage" class="page-section">
