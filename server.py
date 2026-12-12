@@ -146,6 +146,14 @@ COUNTRY_SEARCH = {
 _LOCATION_CACHE = {}
 LOCATION_API = "https://countriesnow.space/api/v0.1"
 
+# Clean stray decorative tilde characters occasionally returned by location datasets.
+_LOCATION_TILDE_CHARS = "~〜～˜∼﹏"
+def clean_location_name(value):
+    value = str(value or "")
+    value = re.sub(r"\s+", " ", value).strip()
+    value = value.strip(_LOCATION_TILDE_CHARS + " \t\r\n")
+    return re.sub(r"\s+", " ", value).strip()
+
 @app.get("/api/locations/{country}/states")
 def location_states(country: str):
     key = (country.strip().lower(), "states")
@@ -158,9 +166,9 @@ def location_states(country: str):
         raw = (payload.get("data") or {}).get("states") or []
         state_map = {}
         for item in raw:
-            name = (item.get("name") if isinstance(item, dict) else str(item)).strip() if item else ""
+            name = clean_location_name(item.get("name") if isinstance(item, dict) else item)
             if name:
-                state_map.setdefault(re.sub(r"\s+", " ", name).casefold(), re.sub(r"\s+", " ", name))
+                state_map.setdefault(name.casefold(), name)
         states = sorted(state_map.values(), key=str.casefold)
         if not states:
             raise ValueError("No state list returned")
@@ -184,7 +192,7 @@ def location_cities(country: str, state: str = Query(..., min_length=1, max_leng
         raw = payload.get("data") or []
         city_map = {}
         for item in raw:
-            name = re.sub(r"\s+", " ", str(item)).strip() if item else ""
+            name = clean_location_name(item)
             if name:
                 city_map.setdefault(name.casefold(), name)
         cities = sorted(city_map.values(), key=str.casefold)
