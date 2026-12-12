@@ -66,6 +66,9 @@ class SellerSession(Base):
     __tablename__ = "seller_sessions"
     id = Column(Integer, primary_key=True)
     seller_id = Column(Integer, nullable=False, index=True)
+    actor_type = Column(String(16), nullable=False, default="owner")
+    staff_id = Column(Integer, nullable=True)
+    role = Column(String(24), nullable=False, default="owner")
     token_hash = Column(String(64), nullable=False, unique=True, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -91,6 +94,61 @@ class CommissionEntry(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     note = Column(Text, default="")
 
+
+class StoreLocation(Base):
+    __tablename__ = "store_locations"
+    id = Column(Integer, primary_key=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    name = Column(String(160), nullable=False)
+    address = Column(String(500), nullable=False)
+    city = Column(String(100), nullable=False)
+    province = Column(String(100), default="")
+    country = Column(String(100), nullable=False)
+    postal_code = Column(String(32), default="")
+    active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class SellerStaff(Base):
+    __tablename__ = "seller_staff"
+    id = Column(Integer, primary_key=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    name = Column(String(160), nullable=False)
+    email = Column(String(254), nullable=False, unique=True, index=True)
+    password_hash = Column(String(256), nullable=False)
+    role = Column(String(24), nullable=False, default="manager")
+    active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class Promotion(Base):
+    __tablename__ = "seller_promotions"
+    id = Column(Integer, primary_key=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    toy_id = Column(Integer, nullable=True, index=True)
+    title = Column(String(160), nullable=False)
+    description = Column(String(1000), default="")
+    starts_at = Column(DateTime(timezone=True), nullable=False)
+    ends_at = Column(DateTime(timezone=True), nullable=False)
+    status = Column(String(24), nullable=False, default="scheduled")
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class SupportRequest(Base):
+    __tablename__ = "seller_support_requests"
+    id = Column(Integer, primary_key=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    subject = Column(String(200), nullable=False)
+    message = Column(Text, nullable=False)
+    priority = Column(String(20), nullable=False, default="normal")
+    status = Column(String(24), nullable=False, default="open")
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class VisitorEvent(Base):
+    __tablename__ = "visitor_events"
+    id = Column(Integer, primary_key=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    toy_id = Column(Integer, nullable=True, index=True)
+    visitor_hash = Column(String(64), nullable=False, index=True)
+    viewed_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+
 Base.metadata.create_all(bind=engine)
 
 # Additive migrations keep existing Render databases usable.
@@ -111,6 +169,9 @@ for table_name, column_name, sql_type in [
     ("seller_toys", "quantity", "INTEGER NOT NULL DEFAULT 1"),
     ("sellers", "plan_code", "VARCHAR(24) NOT NULL DEFAULT 'standard'"),
     ("sellers", "subscription_status", "VARCHAR(24) NOT NULL DEFAULT 'not_billed'"),
+    ("seller_sessions", "actor_type", "VARCHAR(16) NOT NULL DEFAULT 'owner'"),
+    ("seller_sessions", "staff_id", "INTEGER"),
+    ("seller_sessions", "role", "VARCHAR(24) NOT NULL DEFAULT 'owner'"),
 ]:
     ensure_column(table_name, column_name, sql_type)
 
@@ -321,10 +382,10 @@ def verify_password(password: str, stored: str) -> bool:
     except (ValueError, TypeError):
         return False
 
-def create_seller_session(db, seller_id: int):
+def create_seller_session(db, seller_id: int, actor_type="owner", staff_id=None, role="owner"):
     raw_token = secrets.token_urlsafe(48)
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    db.add(SellerSession(seller_id=seller_id, token_hash=token_hash,
+    db.add(SellerSession(seller_id=seller_id, actor_type=actor_type, staff_id=staff_id, role=role, token_hash=token_hash,
         expires_at=datetime.now(timezone.utc) + timedelta(days=30)))
     return raw_token
 
@@ -345,7 +406,18 @@ def require_seller(authorization: Optional[str], db):
     seller = db.get(Seller, session.seller_id)
     if not seller or seller.status not in {"active", "approved"}:
         raise HTTPException(403, "This seller account is not active.")
+    if getattr(session, "actor_type", "owner") == "staff":
+        staff = db.get(SellerStaff, session.staff_id) if session.staff_id else None
+        if not staff or not staff.active:
+            db.delete(session); db.commit()
+            raise HTTPException(403, "This staff account is disabled.")
+        session.role = staff.role
     return seller, session
+
+def require_role(session, allowed):
+    role = getattr(session, "role", "owner") or "owner"
+    if role not in allowed:
+        raise HTTPException(403, "Your staff role does not have permission to perform this action.")
 
 def seller_public(seller):
     return {"id": seller.id, "store_name": seller.store_name, "owner_name": seller.owner_name,
@@ -417,14 +489,23 @@ def register_seller(payload: SellerRegistration):
 def seller_login(payload: SellerLogin):
     db = SessionLocal()
     try:
-        seller = db.scalar(select(Seller).where(Seller.email == payload.email.lower().strip()))
-        if not seller or not seller.password_hash or not verify_password(payload.password, seller.password_hash):
-            raise HTTPException(401, "Email or password is incorrect. Existing accounts created before seller login was added may need account migration.")
-        if seller.status not in {"active", "approved"}:
-            raise HTTPException(403, "This seller account is not active.")
-        token = create_seller_session(db, seller.id)
-        db.commit()
-        return {"access_token":token, "seller":seller_public(seller)}
+        email = payload.email.lower().strip()
+        seller = db.scalar(select(Seller).where(Seller.email == email))
+        if seller and seller.password_hash and verify_password(payload.password, seller.password_hash):
+            if seller.status not in {"active", "approved"}:
+                raise HTTPException(403, "This seller account is not active.")
+            token = create_seller_session(db, seller.id)
+            db.commit()
+            return {"access_token":token, "seller":seller_public(seller), "actor":{"type":"owner","role":"owner"}}
+        staff = db.scalar(select(SellerStaff).where(SellerStaff.email == email, SellerStaff.active == True))
+        if staff and verify_password(payload.password, staff.password_hash):
+            seller = db.get(Seller, staff.seller_id)
+            if not seller or seller.status not in {"active", "approved"}:
+                raise HTTPException(403, "This store account is not active.")
+            token = create_seller_session(db, seller.id, "staff", staff.id, staff.role)
+            db.commit()
+            return {"access_token":token, "seller":seller_public(seller), "actor":{"type":"staff","name":staff.name,"role":staff.role}}
+        raise HTTPException(401, "Email or password is incorrect. Existing accounts created before seller login was added may need account migration.")
     finally:
         db.close()
 
@@ -443,7 +524,8 @@ def update_seller_profile(payload: SellerProfileUpdate, authorization: Optional[
         raise HTTPException(422, "Store website must be a valid http or https URL.")
     db = SessionLocal()
     try:
-        seller, _ = require_seller(authorization, db)
+        seller, actor = require_seller(authorization, db)
+        require_role(actor, {"owner"})
         for field in ["store_name","owner_name","country","province","city","store_address","postal_code","store_url"]:
             setattr(seller, field, getattr(payload, field).strip())
         db.commit(); db.refresh(seller)
@@ -457,7 +539,8 @@ def update_seller_fulfilment(payload: SellerFulfilmentUpdate, authorization: Opt
         raise HTTPException(422, "Choose delivery, in-store purchase, or both.")
     db = SessionLocal()
     try:
-        seller, _ = require_seller(authorization, db)
+        seller, actor = require_seller(authorization, db)
+        require_role(actor, {"owner"})
         seller.delivery_available = payload.delivery_available
         seller.in_store_pickup = payload.in_store_pickup
         db.commit(); db.refresh(seller)
@@ -492,28 +575,44 @@ def get_seller_subscription(authorization: Optional[str] = Header(default=None))
         db.close()
 
 @app.get("/api/seller/analytics")
-def get_seller_analytics(authorization: Optional[str] = Header(default=None)):
+def get_seller_analytics(authorization: Optional[str] = Header(default=None), days: int = Query(30, ge=7, le=365)):
     db = SessionLocal()
     try:
-        seller, _ = require_seller(authorization, db)
+        seller, actor = require_seller(authorization, db)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         toys = db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id)).all()
         rows = []
         for toy in toys:
-            views = len(db.scalars(select(ListingView).where(ListingView.toy_id == toy.id)).all())
-            rows.append({"toy_id": toy.id, "title": toy.title, "status": toy.status, "views": views})
-        return {"plan": seller_plan_info(db, seller), "total_views": sum(x["views"] for x in rows), "listings": rows,
-                "note": "Views count recorded opens of registered-seller product links; they are not unique visitors or sales."}
+            views = db.scalars(select(ListingView).where(ListingView.toy_id == toy.id, ListingView.viewed_at >= cutoff)).all()
+            visitors = db.scalars(select(VisitorEvent).where(VisitorEvent.toy_id == toy.id, VisitorEvent.viewed_at >= cutoff)).all()
+            rows.append({"toy_id": toy.id, "title": toy.title, "status": toy.status, "views": len(views),
+                         "visitor_days": len({v.visitor_hash for v in visitors})})
+        plan_code = seller.plan_code if seller.plan_code in PLAN_CATALOG else "standard"
+        basic_enabled = plan_code in {"advance", "advance_pro", "pro"}
+        advanced_enabled = plan_code in {"advance_pro", "pro"}
+        all_events = db.scalars(select(VisitorEvent).where(VisitorEvent.seller_id == seller.id, VisitorEvent.viewed_at >= cutoff)).all() if advanced_enabled else []
+        if not basic_enabled:
+            rows = [{"toy_id": x["toy_id"], "title": x["title"], "status": x["status"], "views": 0, "visitor_days": 0} for x in rows]
+        return {"plan": seller_plan_info(db, seller), "period_days": days,
+                "basic_analytics_enabled": basic_enabled, "advanced_analytics_enabled": advanced_enabled,
+                "total_views": sum(x["views"] for x in rows), "visitor_days": len({v.visitor_hash for v in all_events}),
+                "listings": rows, "note": "Visitor counts are daily unique visitor estimates (visitor-days), using a daily salted hash of the visitor IP. A returning visitor on another day may be counted again; these are not exact people or sales."}
     finally:
         db.close()
 
 @app.post("/api/listings/{toy_id}/view")
-def record_listing_view(toy_id: int):
+def record_listing_view(toy_id: int, request: Request):
     db = SessionLocal()
     try:
         toy = db.get(SellerToy, toy_id)
         if not toy or toy.status != "published":
             raise HTTPException(404, "Published listing not found.")
         db.add(ListingView(toy_id=toy.id, seller_id=toy.seller_id))
+        # Hash the client address with a daily salt; never store the raw address.
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        visitor_source = request.client.host if request.client else "anonymous"
+        visitor_hash = hashlib.sha256((day + visitor_source + os.getenv("VISITOR_HASH_SECRET", "local-salt-change-before-launch")).encode()).hexdigest()
+        db.add(VisitorEvent(seller_id=toy.seller_id, toy_id=toy.id, visitor_hash=visitor_hash))
         db.commit()
         return {"recorded": True}
     finally:
@@ -561,7 +660,8 @@ def save_seller_toy(db, seller, payload, toy=None):
 def seller_add_toy(payload: SellerToySubmission, authorization: Optional[str] = Header(default=None)):
     db = SessionLocal()
     try:
-        seller, _ = require_seller(authorization, db)
+        seller, actor = require_seller(authorization, db)
+        require_role(actor, {"owner", "manager"})
         toy = save_seller_toy(db, seller, payload)
         db.commit(); db.refresh(toy)
         return {"toy":seller_toy_public(toy), "message":"Toy published and added to search results."}
@@ -572,7 +672,8 @@ def seller_add_toy(payload: SellerToySubmission, authorization: Optional[str] = 
 def seller_edit_toy(toy_id: int, payload: SellerToySubmission, authorization: Optional[str] = Header(default=None)):
     db = SessionLocal()
     try:
-        seller, _ = require_seller(authorization, db)
+        seller, actor = require_seller(authorization, db)
+        require_role(actor, {"owner", "manager"})
         toy = db.scalar(select(SellerToy).where(SellerToy.id == toy_id, SellerToy.seller_id == seller.id))
         if not toy:
             raise HTTPException(404, "Toy listing not found.")
@@ -586,7 +687,8 @@ def seller_edit_toy(toy_id: int, payload: SellerToySubmission, authorization: Op
 def seller_delete_toy(toy_id: int, authorization: Optional[str] = Header(default=None)):
     db = SessionLocal()
     try:
-        seller, _ = require_seller(authorization, db)
+        seller, actor = require_seller(authorization, db)
+        require_role(actor, {"owner", "manager"})
         toy = db.scalar(select(SellerToy).where(SellerToy.id == toy_id, SellerToy.seller_id == seller.id))
         if not toy:
             raise HTTPException(404, "Toy listing not found.")
@@ -594,6 +696,171 @@ def seller_delete_toy(toy_id: int, authorization: Optional[str] = Header(default
         return {"message":"Toy listing deleted."}
     finally:
         db.close()
+
+
+class LocationInput(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    address: str = Field(min_length=5, max_length=500)
+    city: str = Field(min_length=1, max_length=100)
+    province: str = Field(default="", max_length=100)
+    country: str = Field(min_length=2, max_length=100)
+    postal_code: str = Field(default="", max_length=32)
+
+class StaffInput(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=10, max_length=128)
+    role: str = Field(default="manager")
+
+class StaffLogin(BaseModel):
+    email: str
+    password: str
+
+class PromotionInput(BaseModel):
+    title: str = Field(min_length=2, max_length=160)
+    description: str = Field(default="", max_length=1000)
+    toy_id: Optional[int] = None
+    starts_at: datetime
+    ends_at: datetime
+
+class SupportInput(BaseModel):
+    subject: str = Field(min_length=3, max_length=200)
+    message: str = Field(min_length=10, max_length=5000)
+
+@app.get("/api/seller/locations")
+def seller_locations(authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller, actor=require_seller(authorization,db)
+        rows=db.scalars(select(StoreLocation).where(StoreLocation.seller_id==seller.id).order_by(StoreLocation.id)).all()
+        return {"locations":[{"id":x.id,"name":x.name,"address":x.address,"city":x.city,"province":x.province,"country":x.country,"postal_code":x.postal_code,"active":x.active} for x in rows]}
+    finally: db.close()
+
+@app.post("/api/seller/locations")
+def add_seller_location(payload: LocationInput, authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db); require_role(actor,{"owner"})
+        count=db.scalar(select(StoreLocation).where(StoreLocation.seller_id==seller.id,StoreLocation.active==True))
+        if seller.plan_code != "pro": raise HTTPException(403,"Multiple store locations are included in Pro. Upgrade after billing is connected.")
+        row=StoreLocation(seller_id=seller.id,**payload.model_dump()); db.add(row); db.commit(); db.refresh(row)
+        return {"location":{"id":row.id,"name":row.name},"message":"Store location added."}
+    finally: db.close()
+
+@app.delete("/api/seller/locations/{location_id}")
+def delete_seller_location(location_id:int, authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db); require_role(actor,{"owner"})
+        row=db.scalar(select(StoreLocation).where(StoreLocation.id==location_id,StoreLocation.seller_id==seller.id))
+        if not row: raise HTTPException(404,"Location not found.")
+        db.delete(row); db.commit(); return {"message":"Location removed."}
+    finally: db.close()
+
+@app.get("/api/seller/staff")
+def list_seller_staff(authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db); require_role(actor,{"owner"})
+        rows=db.scalars(select(SellerStaff).where(SellerStaff.seller_id==seller.id)).all()
+        return {"staff":[{"id":x.id,"name":x.name,"email":x.email,"role":x.role,"active":x.active} for x in rows]}
+    finally: db.close()
+
+@app.post("/api/seller/staff")
+def add_seller_staff(payload: StaffInput, authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db); require_role(actor,{"owner"})
+        if seller.plan_code != "pro": raise HTTPException(403,"Multiple staff accounts are included in Pro. Upgrade after billing is connected.")
+        if payload.role not in {"manager","viewer"}: raise HTTPException(422,"Role must be manager or viewer.")
+        row=SellerStaff(seller_id=seller.id,name=payload.name.strip(),email=payload.email.lower().strip(),password_hash=hash_password(payload.password),role=payload.role)
+        db.add(row); db.commit(); db.refresh(row)
+        return {"staff":{"id":row.id,"name":row.name,"email":row.email,"role":row.role},"message":"Staff account created. Share the sign-in details with the staff member through a secure channel."}
+    except IntegrityError:
+        db.rollback(); raise HTTPException(409,"A staff or seller account already uses this email.")
+    finally: db.close()
+
+@app.delete("/api/seller/staff/{staff_id}")
+def remove_seller_staff(staff_id:int, authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db); require_role(actor,{"owner"})
+        row=db.scalar(select(SellerStaff).where(SellerStaff.id==staff_id,SellerStaff.seller_id==seller.id))
+        if not row: raise HTTPException(404,"Staff member not found.")
+        row.active=False; db.commit(); return {"message":"Staff access disabled."}
+    finally: db.close()
+
+@app.post("/api/staff/login")
+def staff_login(payload: StaffLogin):
+    db=SessionLocal()
+    try:
+        staff=db.scalar(select(SellerStaff).where(SellerStaff.email==payload.email.lower().strip(),SellerStaff.active==True))
+        if not staff or not verify_password(payload.password,staff.password_hash): raise HTTPException(401,"Email or password is incorrect.")
+        seller=db.get(Seller,staff.seller_id)
+        if not seller or seller.status not in {"active","approved"}: raise HTTPException(403,"Store account is not active.")
+        token=create_seller_session(db,seller.id,"staff",staff.id,staff.role); db.commit()
+        return {"access_token":token,"seller":seller_public(seller),"staff":{"name":staff.name,"role":staff.role}}
+    finally: db.close()
+
+@app.get("/api/seller/promotions")
+def seller_promotions(authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db)
+        rows=db.scalars(select(Promotion).where(Promotion.seller_id==seller.id).order_by(Promotion.starts_at.desc())).all()
+        return {"promotions":[{"id":x.id,"title":x.title,"description":x.description,"toy_id":x.toy_id,"starts_at":x.starts_at.isoformat(),"ends_at":x.ends_at.isoformat(),"status":x.status} for x in rows]}
+    finally: db.close()
+
+@app.post("/api/seller/promotions")
+def create_seller_promotion(payload: PromotionInput, authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db); require_role(actor,{"owner","manager"})
+        if seller.plan_code not in {"advance_pro","pro"}: raise HTTPException(403,"Promotional listings and campaigns are included in Advance Pro and Pro. Billing must be connected to activate upgrades.")
+        if payload.ends_at <= payload.starts_at: raise HTTPException(422,"Campaign end must be after its start.")
+        if payload.toy_id and not db.scalar(select(SellerToy).where(SellerToy.id==payload.toy_id,SellerToy.seller_id==seller.id)): raise HTTPException(404,"Toy listing not found.")
+        row=Promotion(seller_id=seller.id,toy_id=payload.toy_id,title=payload.title,description=payload.description,starts_at=payload.starts_at,ends_at=payload.ends_at,status="scheduled")
+        db.add(row); db.commit(); db.refresh(row); return {"promotion_id":row.id,"message":"Campaign scheduled."}
+    finally: db.close()
+
+@app.delete("/api/seller/promotions/{promotion_id}")
+def delete_seller_promotion(promotion_id:int, authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db); require_role(actor,{"owner","manager"})
+        row=db.scalar(select(Promotion).where(Promotion.id==promotion_id,Promotion.seller_id==seller.id))
+        if not row: raise HTTPException(404,"Campaign not found.")
+        db.delete(row); db.commit(); return {"message":"Campaign cancelled."}
+    finally: db.close()
+
+@app.get("/api/admin/support")
+def admin_support_queue(x_admin_key: Optional[str] = Header(default=None)):
+    require_admin(x_admin_key)
+    db=SessionLocal()
+    try:
+        rows=db.scalars(select(SupportRequest).order_by(SupportRequest.priority.desc(),SupportRequest.created_at.asc())).all()
+        return {"requests":[{"id":x.id,"seller_id":x.seller_id,"subject":x.subject,"message":x.message,"priority":x.priority,"status":x.status,"created_at":x.created_at.isoformat()} for x in rows]}
+    finally: db.close()
+
+@app.get("/api/seller/support")
+def seller_support_requests(authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db)
+        rows=db.scalars(select(SupportRequest).where(SupportRequest.seller_id==seller.id).order_by(SupportRequest.created_at.desc())).all()
+        return {"requests":[{"id":x.id,"subject":x.subject,"message":x.message,"priority":x.priority,"status":x.status,"created_at":x.created_at.isoformat()} for x in rows]}
+    finally: db.close()
+
+@app.post("/api/seller/support")
+def create_seller_support(payload: SupportInput, authorization: Optional[str] = Header(default=None)):
+    db=SessionLocal()
+    try:
+        seller,actor=require_seller(authorization,db)
+        priority="priority" if seller.plan_code=="pro" else "normal"
+        row=SupportRequest(seller_id=seller.id,subject=payload.subject,message=payload.message,priority=priority)
+        db.add(row); db.commit(); db.refresh(row)
+        return {"request_id":row.id,"priority":priority,"message":"Support request submitted. Priority tagging does not guarantee a response-time SLA."}
+    finally: db.close()
 
 @app.get("/api/search-toys")
 def search_toys(
@@ -697,7 +964,21 @@ def search_toys(
             "seller_type": "Registered Seller", "age_category": toy.age_range, "metal_years": toy.category,
             "listing_id": toy.id, "seller_id": seller.id, "store_website": seller.store_url or "", "seller_email": seller.email,
             "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
+            "store_locations": locations_by_seller.get(seller.id, []), "promoted": toy.id in active_promoted_ids or seller.id in active_promoted_seller_ids,
         }
+
+    db = SessionLocal()
+    try:
+        now_utc = datetime.now(timezone.utc)
+        active_promotions = db.scalars(select(Promotion).where(Promotion.status == "scheduled", Promotion.starts_at <= now_utc, Promotion.ends_at >= now_utc)).all()
+        active_promoted_ids = {p.toy_id for p in active_promotions if p.toy_id}
+        active_promoted_seller_ids = {p.seller_id for p in active_promotions if p.toy_id is None}
+        location_rows = db.scalars(select(StoreLocation).where(StoreLocation.active == True)).all()
+        locations_by_seller = {}
+        for loc in location_rows:
+            locations_by_seller.setdefault(loc.seller_id, []).append({"name":loc.name,"address":loc.address,"city":loc.city,"province":loc.province,"country":loc.country,"postal_code":loc.postal_code})
+    finally:
+        db.close()
 
     matching_sellers = []
     for seller, toy in seller_rows:
@@ -709,6 +990,7 @@ def search_toys(
         if query_terms and not all(term in title_lower for term in query_terms):
             continue
         matching_sellers.append((seller, toy))
+    matching_sellers.sort(key=lambda pair: pair[1].id in active_promoted_ids or pair[0].id in active_promoted_seller_ids, reverse=True)
 
     local, international, failed_searches = [], [], []
     local_scope = "country"
