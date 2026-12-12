@@ -56,7 +56,6 @@ class SellerToy(Base):
     category = Column(String(80), nullable=False, default="Educational Toys")
     description = Column(Text, default="")
     age_range = Column(String(24), nullable=False, default="All ages")
-    scale = Column(String(24), nullable=False, default="")
     quantity = Column(Integer, nullable=False, default=1)
     status = Column(String(24), nullable=False, default="published")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -100,7 +99,6 @@ for table_name, column_name, sql_type in [
     ("seller_toys", "category", "VARCHAR(80) NOT NULL DEFAULT 'Educational Toys'"),
     ("seller_toys", "description", "TEXT"),
     ("seller_toys", "age_range", "VARCHAR(24) NOT NULL DEFAULT 'All ages'"),
-    ("seller_toys", "scale", "VARCHAR(24) NOT NULL DEFAULT ''"),
     ("seller_toys", "quantity", "INTEGER NOT NULL DEFAULT 1"),
 ]:
     ensure_column(table_name, column_name, sql_type)
@@ -146,14 +144,6 @@ COUNTRY_SEARCH = {
 _LOCATION_CACHE = {}
 LOCATION_API = "https://countriesnow.space/api/v0.1"
 
-# Clean stray decorative tilde characters occasionally returned by location datasets.
-_LOCATION_TILDE_CHARS = "~〜～˜∼﹏"
-def clean_location_name(value):
-    value = str(value or "")
-    value = re.sub(r"\s+", " ", value).strip()
-    value = value.strip(_LOCATION_TILDE_CHARS + " \t\r\n")
-    return re.sub(r"\s+", " ", value).strip()
-
 @app.get("/api/locations/{country}/states")
 def location_states(country: str):
     key = (country.strip().lower(), "states")
@@ -164,12 +154,7 @@ def location_states(country: str):
         response.raise_for_status()
         payload = response.json()
         raw = (payload.get("data") or {}).get("states") or []
-        state_map = {}
-        for item in raw:
-            name = clean_location_name(item.get("name") if isinstance(item, dict) else item)
-            if name:
-                state_map.setdefault(name.casefold(), name)
-        states = sorted(state_map.values(), key=str.casefold)
+        states = sorted({(item.get("name") if isinstance(item, dict) else str(item)).strip() for item in raw if item})
         if not states:
             raise ValueError("No state list returned")
         _LOCATION_CACHE[key] = states
@@ -190,12 +175,7 @@ def location_cities(country: str, state: str = Query(..., min_length=1, max_leng
         response.raise_for_status()
         payload = response.json()
         raw = payload.get("data") or []
-        city_map = {}
-        for item in raw:
-            name = clean_location_name(item)
-            if name:
-                city_map.setdefault(name.casefold(), name)
-        cities = sorted(city_map.values(), key=str.casefold)
+        cities = sorted({str(item).strip() for item in raw if item})
         if not cities:
             raise ValueError("No city list returned")
         _LOCATION_CACHE[key] = cities
@@ -236,7 +216,6 @@ class SellerToySubmission(BaseModel):
     description: str = Field(default="", max_length=2000)
     category: str = Field(default="Educational Toys", max_length=80)
     age_range: str = Field(default="All ages", max_length=24)
-    scale: str = Field(default="", max_length=24)
     price: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
     currency: str = Field(min_length=3, max_length=3)
     quantity: int = Field(default=1, ge=0, le=100000)
@@ -472,7 +451,7 @@ def seller_logout(authorization: Optional[str] = Header(default=None)):
 
 def seller_toy_public(toy):
     return {"id":toy.id, "title":toy.title, "description":toy.description or "",
-        "category":toy.category, "age_range":toy.age_range, "scale":getattr(toy,"scale","") or "", "price":str(toy.price),
+        "category":toy.category, "age_range":toy.age_range, "price":str(toy.price),
         "currency":toy.currency, "quantity":toy.quantity, "image_url":toy.image_url or "",
         "product_url":toy.product_url or "", "status":toy.status}
 
@@ -501,7 +480,6 @@ def save_seller_toy(db, seller, payload, toy=None):
     toy.description = payload.description.strip()
     toy.category = payload.category
     toy.age_range = payload.age_range
-    toy.scale = payload.scale.strip()
     toy.price = payload.price
     toy.currency = payload.currency.upper()
     toy.quantity = payload.quantity
@@ -552,7 +530,7 @@ def seller_delete_toy(toy_id: int, authorization: Optional[str] = Header(default
 def search_toys(
     query: str = Query(..., min_length=2, max_length=120),
     country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "",
-    age: str = "All", metal: str = "All", scale: str = "", international_country: str = "",
+    age: str = "All", metal: str = "All", international_country: str = "",
 ):
     country_key = country.strip().upper()
     province_value = province.strip()
@@ -560,7 +538,7 @@ def search_toys(
     postal_value = postal_code.strip()
     international_key = international_country.strip().upper()
     local_cfg = COUNTRY_SEARCH.get(country_key) or ((COUNTRY_ISO.get(country_key), "google.com", "USD") if COUNTRY_ISO.get(country_key) else None)
-    terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, ""), scale.strip() if scale and scale != "Not specified" else ""]
+    terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, "")]
     base_query = " ".join(x for x in terms if x)
 
     def parse_price(price_text):
@@ -639,10 +617,6 @@ def search_toys(
         db.close()
 
     query_terms = [part for part in re.findall(r"[a-z0-9]+", query.lower()) if len(part) > 1]
-    if scale and scale not in {"Not specified", "Other"}:
-        seller_rows = [(seller, toy) for seller, toy in seller_rows if (toy.scale or "").casefold() == scale.casefold()]
-    elif scale == "Not specified":
-        seller_rows = [(seller, toy) for seller, toy in seller_rows if not (toy.scale or "").strip()]
     def seller_listing(seller, toy):
         return {
             "title": toy.title, "seller": seller.store_name,
@@ -651,7 +625,7 @@ def search_toys(
             "delivery": f"Store: {seller.store_address}, {seller.city}, {seller.province}, {seller.country}. Confirm availability and payment details with seller.",
             "city_badge": f"Registered seller · {seller.city}, {seller.province}",
             "image_url": toy.image_url or "", "buy_link": toy.product_url or "",
-            "seller_type": "Registered Seller", "age_category": toy.age_range, "metal_years": toy.category, "scale": getattr(toy, "scale", "") or "",
+            "seller_type": "Registered Seller", "age_category": toy.age_range, "metal_years": toy.category,
             "seller_id": seller.id, "store_website": seller.store_url or "", "seller_email": seller.email,
             "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
         }
@@ -744,16 +718,6 @@ def search_toys(
         "international_countries": available_countries,
         "note": note,
     }
-
-@app.get("/api/admin/sellers")
-def admin_list_sellers(x_admin_key: Optional[str] = Header(default=None)):
-    require_admin(x_admin_key)
-    db = SessionLocal()
-    try:
-        rows = db.scalars(select(Seller).order_by(Seller.created_at.desc())).all()
-        return {"sellers":[{"id":s.id,"store_name":s.store_name,"email":s.email,"country":s.country,"province":s.province or "","city":s.city,"status":s.status} for s in rows]}
-    finally:
-        db.close()
 
 @app.post("/api/admin/sellers/{seller_id}/status")
 def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_key: Optional[str] = Header(default=None)):
