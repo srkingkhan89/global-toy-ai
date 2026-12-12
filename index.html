@@ -10,14 +10,14 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    background-color: #f4f7fb;
-    background-image: radial-gradient(circle at 10% 10%, #e8f0ff 0, transparent 28%), radial-gradient(circle at 90% 0%, #e9fbf5 0, transparent 25%);
+    background-color: #FBF8F4;
+    background-image: radial-gradient(circle at 10% 10%, #F5F0E8 0, transparent 28%), radial-gradient(circle at 90% 0%, #EFE4D8 0, transparent 25%);
     background-repeat: no-repeat;
     color: #3e2723;
     line-height: 1.5;
   }
   .navbar {
-    background: rgba(10, 22, 42, .98); color: #fff; padding: 15px clamp(16px, 4vw, 54px);
+    background: rgba(43, 26, 19, .98); color: #fff; padding: 15px clamp(16px, 4vw, 54px);
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px;
     position: sticky; top: 0; z-index: 100; box-shadow: 0 8px 28px rgba(8,20,38,.22);
     backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.12);
@@ -37,7 +37,7 @@
   .brand-logo:before {
     content: "✦"; flex: 0 0 39px; width: 39px; height: 39px;
     display: grid; place-items: center; border-radius: 12px;
-    color: #09233a; font-family: Georgia,serif; font-size: 25px;
+    color: #4A2D20; font-family: Georgia,serif; font-size: 25px;
     background: linear-gradient(145deg,#f8fafc 0%,#cbd5e1 35%,#94a3b8 62%,#f8fafc 100%);
     border: 1px solid rgba(255,255,255,.65);
     box-shadow: 0 3px 12px rgba(0,0,0,.25), inset 0 1px 2px #fff;
@@ -45,7 +45,7 @@
   .brand-logo { color: #f8fafc; text-shadow: 0 1px 0 #64748b, 0 2px 10px rgba(255,255,255,.22); }
   .nav-actions { grid-column: 3; justify-self: end; display: flex; gap: 12px; align-items: center; }
   .btn-seller-reg {
-    background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #172033; border: 0; padding: 10px 17px;
+    background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #3E2723; border: 0; padding: 10px 17px;
     border-radius: 11px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow:0 5px 15px rgba(245,158,11,.22); transition:transform .18s,box-shadow .18s;
   }
   .btn-seller-reg:hover { background: #d97706; transform:translateY(-1px); box-shadow:0 8px 20px rgba(245,158,11,.30); }
@@ -68,7 +68,7 @@
   .show-menu { display: block; }
   .hero {
     position:relative; overflow:hidden; isolation:isolate;
-    background: radial-gradient(circle at 16% 15%,rgba(34,211,238,.22),transparent 30%), radial-gradient(circle at 86% 5%,rgba(52,211,153,.2),transparent 27%), linear-gradient(118deg,#071629 0%,#123c62 52%,#075e59 100%);
+    background: radial-gradient(circle at 16% 15%,rgba(210,180,150,.18),transparent 30%), radial-gradient(circle at 86% 5%,rgba(170,130,95,.18),transparent 27%), linear-gradient(118deg,#2B1A13 0%,#4A2D20 52%,#6B422D 100%);
     color: #fff; padding: 58px 20px 82px; text-align: center;
   }
   .hero:after { content:""; position:absolute; z-index:-1; width:460px; height:460px; border:1px solid rgba(255,255,255,.10); border-radius:50%; right:-130px; bottom:-330px; box-shadow:0 0 0 42px rgba(255,255,255,.025),0 0 0 90px rgba(255,255,255,.02); }
@@ -79,7 +79,7 @@
     background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
     padding: 10px 20px; border-radius: 50px; font-size: 13px; backdrop-filter:blur(10px);
   }
-  .wallet-pill strong { font-size: 17px; color: #a7f3d0; }
+  .wallet-pill strong { font-size: 17px; color: #EAD8C5; }
   .main-wrap { max-width: 1150px; margin: 24px auto 45px auto; padding: 0 18px; }
   .panel-card {
     background: #ffffff; border-radius: 20px; padding: 28px;
@@ -95,15 +95,15 @@
   }
   .field input:focus, .field select:focus { outline: none; border-color: #6d4c41; background: #fff; }
   .btn-search {
-    background: linear-gradient(135deg,#0f766e,#0e7490); color: #fff; border: none;
+    background: linear-gradient(135deg,#6B422D,#8A5A3B); color: #fff; border: none;
     padding: 14px 28px; border-radius: 11px; font-size: 15px; font-weight: 800; cursor: pointer;
     box-shadow:0 8px 20px rgba(14,116,144,.2); transition:transform .18s,box-shadow .18s;
   }
   .btn-search:hover { transform:translateY(-2px); box-shadow:0 12px 25px rgba(14,116,144,.28); }
-  .panel-card { border-color:#e3eaf2; box-shadow:0 18px 45px rgba(22,45,75,.10); }
-  .field label { color:#334155; }
-  .field input,.field select { border-color:#d4deea; border-radius:11px; }
-  .field input:focus,.field select:focus { border-color:#0891b2; box-shadow:0 0 0 3px rgba(8,145,178,.10); }
+  .panel-card { border-color:#E4D7CB; box-shadow:0 18px 45px rgba(74,45,32,.10); }
+  .field label { color:#5D4037; }
+  .field input,.field select { border-color:#D7CCC8; border-radius:11px; }
+  .field input:focus,.field select:focus { border-color:#8A5A3B; box-shadow:0 0 0 3px rgba(138,90,59,.12); }
   .btn-back {
     background: #efebe9; color: #3e2723; border: 1px solid #bcaaa4;
     padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 16px;
@@ -114,7 +114,7 @@
     border-radius: 10px; margin: 18px 0 14px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   }
-  .section-banner.intl { border-left-color: #1565c0; }
+  .section-banner.intl { border-left-color: #8A5A3B; }
   .section-banner h2 { font-size: 18px; color: #3e2723; }
   .section-count { font-size: 12px; font-weight: 700; background: #efebe9; color: #4e342e; padding: 4px 10px; border-radius: 20px; }
   .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
@@ -137,11 +137,11 @@
   .b-spec { background: #ede7f6; color: #4527a0; }
   .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #efebe9; padding-top: 10px; }
   .delivery-txt { font-size: 12px; color: #6d4c41; }
-  .btn-buy { display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#0f766e,#0e7490); color:#fff; border:0; padding:10px 14px; border-radius:9px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; text-decoration:none; box-shadow:0 4px 12px rgba(14,116,144,.16); }
+  .btn-buy { display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#6B422D,#8A5A3B); color:#fff; border:0; padding:10px 14px; border-radius:9px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; text-decoration:none; box-shadow:0 4px 12px rgba(14,116,144,.16); }
   .btn-buy:hover { filter:brightness(1.08); transform:translateY(-1px); }
   @media(max-width:600px) { .navbar {padding:10px 12px; grid-template-columns:1fr auto; gap:8px;} .brand-logo {grid-column:1;justify-self:start;font-size:14px;letter-spacing:.2px;padding:5px 9px 5px 6px;gap:7px;border-radius:12px;} .brand-logo:before {flex-basis:30px;width:30px;height:30px;border-radius:9px;font-size:19px;} .nav-actions {grid-column:2;gap:6px;} .btn-seller-reg,.btn-menu {padding:8px 9px;font-size:11px;} .hero {padding:42px 16px 66px;} .card {align-items:flex-start; padding:13px; gap:10px;} .toy-img {width:82px;height:82px;} }
   .btn-insta { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
-  .btn-intl { background: #1565c0; }
+  .btn-intl { background: #8A5A3B; }
   .page-section { display: none; }
   .page-section.active { display: block; }
   .legal-text h2 { color: #4e342e; margin-bottom: 12px; }
@@ -163,7 +163,7 @@
     min-width: 0;
     min-height: 48px;
     padding: 11px 42px 11px 13px;
-    color: #172033 !important;
+    color: #3E2723 !important;
     background-color: #ffffff !important;
     border: 1px solid #cbd5e1 !important;
     border-radius: 10px !important;
@@ -186,7 +186,7 @@
   }
   .field select option,
   #countrySel option, #provinceSel option, #citySel option {
-    color: #172033 !important;
+    color: #3E2723 !important;
     background: #ffffff !important;
     font-weight: 500;
   }
@@ -272,13 +272,13 @@
   .dashboard-side h3 { font-size:16px; margin-bottom:12px; }
   .dashboard-nav { display:grid; gap:7px; }
   .dashboard-nav button { text-align:left; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.07); color:#fff; padding:10px 12px; border-radius:9px; cursor:pointer; font-weight:700; }
-  .dashboard-nav button.active,.dashboard-nav button:hover { background:#0e7490; }
+  .dashboard-nav button.active,.dashboard-nav button:hover { background:#8A5A3B; }
   .dashboard-content { min-width:0; }
   .seller-dash-section { display:none; }
   .seller-dash-section.active { display:block; }
   .dashboard-stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:14px 0; }
   .dashboard-stat { background:#f1f5f9; border:1px solid #dbe4ee; padding:15px; border-radius:12px; }
-  .dashboard-stat strong { display:block; font-size:25px; color:#0f766e; }
+  .dashboard-stat strong { display:block; font-size:25px; color:#6B422D; }
   .seller-listing { display:flex; align-items:center; gap:12px; border:1px solid #dbe4ee; padding:12px; border-radius:12px; margin:10px 0; background:#fff; }
   .seller-listing img { width:64px; height:64px; object-fit:contain; border:1px solid #e2e8f0; border-radius:8px; }
   .seller-listing .listing-meta { flex:1; min-width:0; }
@@ -412,7 +412,7 @@
 
 <div class="hero">
   <h1>Global AI Toy Finder</h1>
-  <p>Discover toys from local and international retailers. Compare listings, prices and product details in one place.</p>
+  <p>Discover children’s toys from registered sellers and international retailer search results. Compare listings and prices, then confirm stock and delivery directly with the seller.</p>
 </div>
 
 <main class="main-wrap">
@@ -440,7 +440,7 @@
         </div>
       </div>
 
-      <div class="panel-section-title">2. Toy Age, Category / Material &amp; Smart Toy Name Suggestions</div>
+      <div class="panel-section-title">2. Toy Age, Category &amp; Toy Name Suggestions</div>
       <div class="grid-row">
         <div class="field">
           <label for="ageSel">Age Category (Children &amp; Teens, up to 17)</label>
@@ -454,19 +454,11 @@
           </select>
         </div>
         <div class="field">
-          <label for="metalSel">Toy Category &amp; Material Years</label>
+          <label for="metalSel">Toy Category</label>
           <select id="metalSel">
-            <option value="All">All Toy Categories &amp; Materials</option>
-            <option value="Educational Toys">Educational Toys (STEM &amp; Learning)</option>
-            <option value="Baby Toys">Baby Toys (0+ Yrs Safe Sensory)</option>
-            <option value="Mind Testing Toys">Mind Testing Toys (Puzzles &amp; IQ)</option>
-            <option value="Die-Cast Metal (3+ Yrs)">Die-Cast Metal (3+ Yrs)</option>
-            <option value="Stainless Steel (8+ Yrs)">Stainless Steel (8+ Yrs)</option>
-            
-            <option value="BPA-Free Plastic (0+ Yrs)">BPA-Free Plastic (0+ Yrs)</option>
+            <option value="All">All Toy Categories</option>
+            <option>Educational Toys</option><option>Baby &amp; Toddler Toys</option><option>Building &amp; Construction Toys</option><option>Dolls &amp; Action Figures</option><option>Plush &amp; Soft Toys</option><option>Puzzles &amp; Board Games</option><option>Outdoor &amp; Sports Toys</option><option>Arts, Crafts &amp; Creative Toys</option><option>Musical Toys</option><option>Remote-Control Toys</option><option>Vehicles &amp; Toy Models</option><option>Pretend Play Toys</option><option>Collectible Toys (Under 18)</option><option>Other Children's Toys</option>
           </select>
-          <label for="toyScaleSearch" style="margin-top:10px;display:block;">Toy Scale</label>
-          <select id="toyScaleSearch"><option value="">All scales</option><option>1:6</option><option>1:12</option><option>1:18</option><option>1:24</option><option>1:32</option><option>1:43</option><option>1: Scale</option><option>Not specified</option></select>
         </div>
         <div class="field">
           <label for="queryInput">Toy Name or Brand (Live typing suggestions)</label>
@@ -475,7 +467,7 @@
         </div>
       </div>
 
-      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search Local &amp; International Sellers</button>
+      <button type="button" class="btn-search" onclick="fetchLiveToys()">Search Sellers &amp; Retailers</button>
     </div>
   </div>
 
@@ -538,6 +530,7 @@
             <input type="checkbox" id="sellerConfirm">
             <label for="sellerConfirm" style="font-size:13px;color:#3e2723;cursor:pointer;">I confirm that my business information is accurate and I will list children's toys only. Prohibited adult or non-toy products are not allowed.</label>
           </div>
+          <div class="agree-box" style="margin-top:10px;"><input type="checkbox" id="termsAccepted"><label for="termsAccepted" style="font-size:13px;color:#3e2723;cursor:pointer;">I have read and accept the <a href="/terms" onclick="navigatePage(event, 'termsPage', '/terms')">Terms and Conditions</a> and Privacy Policy.</label></div>
           <button type="button" class="btn-search" onclick="submitSellerRegistration()">Create Seller Account</button>
           <div id="regStatus" role="status" aria-live="polite" style="margin-top:14px;font-weight:700;font-size:14px;"></div>
         </div>
@@ -553,7 +546,7 @@
       </div>
       <div class="panel-card" style="box-shadow:none;margin-top:18px;">
         <h3>Seller Subscription</h3>
-        <p>Seller plans start at $4.99 CAD/month, with 0% sales commission. <a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">Compare plans</a>.</p>
+        <p>Proposed seller plans start at $4.99 CAD/month (not purchasable yet), with 0% sales commission. <a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">Compare plans</a>.</p>
       </div>
     </div>
   </div>
@@ -586,7 +579,7 @@
             <div class="dashboard-stat"><strong id="dashTotalToys">0</strong>Total toys</div>
             <div class="dashboard-stat"><strong id="dashPublishedToys">0</strong>Published</div>
             <div class="dashboard-stat"><strong id="dashOutOfStock">0</strong>Out of stock</div>
-            <div class="dashboard-stat"><strong id="dashListingViews">0</strong>Product link views</div>
+            <div class="dashboard-stat"><strong id="dashListingViews">0</strong>Product link clicks</div>
           </div>
           <p id="dashWelcome">Your approved toy catalogue is connected to the main search.</p>
           <button type="button" class="btn-search" onclick="openNewToyForm()">+ Add a Toy</button>
@@ -605,7 +598,6 @@
                 <option>Educational Toys</option><option>Baby &amp; Toddler Toys</option><option>Building &amp; Construction Toys</option><option>Dolls &amp; Action Figures</option><option>Plush &amp; Soft Toys</option><option>Puzzles &amp; Board Games</option><option>Outdoor &amp; Sports Toys</option><option>Arts, Crafts &amp; Creative Toys</option><option>Musical Toys</option><option>Remote-Control Toys</option><option>Vehicles &amp; Toy Models</option><option>Pretend Play Toys</option><option>Collectible Toys (Under 18)</option><option>Other Children's Toys</option>
               </select></div>
               <div class="field"><label for="toyAge">Recommended Age *</label><select id="toyAge"><option>All ages</option><option>0-3 Years</option><option>4-7 Years</option><option>8-12 Years</option><option>13-17 Years</option></select></div>
-              <div class="field"><label for="toyScale">Toy Scale (Optional)</label><select id="toyScale"><option value="">Not specified</option><option>1:6</option><option>1:12</option><option>1:18</option><option>1:24</option><option>1:32</option><option>1:43</option><option>1:64</option><option>1: Scale</option><option>Other</option></select></div>
               <div class="field"><label for="toyPrice">Price *</label><input id="toyPrice" type="number" min="0.01" step="0.01" required></div>
               <div class="field"><label for="toyCurrency">Currency *</label><select id="toyCurrency"><option>CAD</option><option>USD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>INR</option><option>PKR</option><option>BRL</option><option>SGD</option><option>AED</option><option>SAR</option><option>JPY</option><option>CNY</option><option>NZD</option><option>ZAR</option></select></div>
               <div class="field"><label for="toyQuantity">Available Quantity</label><input id="toyQuantity" type="number" min="0" step="1" value="1"></div>
@@ -647,6 +639,7 @@
           <div id="fulfilmentStatus" role="status" aria-live="polite" style="margin-top:10px;"></div>
         </section>
         <section id="dashSettings" class="panel-card seller-dash-section">
+          <h2>Change Password</h2><form id="passwordChangeForm" onsubmit="changeSellerPassword(event)"><div class="dash-form-grid"><div class="field"><label>Current password</label><input id="currentSellerPassword" type="password" required autocomplete="current-password"></div><div class="field"><label>New password (10+ characters)</label><input id="newSellerPassword" type="password" minlength="10" required autocomplete="new-password"></div></div><button class="btn-search" type="submit">Change Password</button><div id="passwordChangeStatus" role="status"></div></form>
           <h2>Account Settings</h2>
           <p>Your seller sign-in uses your registered email and password. Keep your password private and sign out on shared devices.</p>
           <p id="sellerAccountEmail"></p><button type="button" class="btn-back" onclick="logoutSeller()">Sign Out</button>
@@ -657,7 +650,7 @@
           <div id="sellerAnalyticsRows"></div><p class="field-help">Daily unique visitor estimates use a daily privacy-preserving hash of the visitor IP; a returning visitor on another day may be counted again. Shared networks and privacy tools can affect accuracy.</p>
         </section>
         <section id="dashLocations" class="panel-card seller-dash-section">
-          <h2>Multiple Store Locations</h2><p>Manage physical locations for your Pro store. Each location can be listed with its own address.</p>
+          <h2>Multiple Store Locations</h2><p>Manage physical locations for your Pro store. Public search displays the location name and city/region, not the street address.</p>
           <form id="locationForm" onsubmit="addStoreLocation(event)"><div class="dash-form-grid">
             <div class="field"><label>Location name</label><input id="locName" required></div><div class="field"><label>Street address</label><input id="locAddress" required></div>
             <div class="field"><label>City</label><input id="locCity" required></div><div class="field"><label>Province / State</label><input id="locProvince"></div>
@@ -665,7 +658,7 @@
           </div><button class="btn-search" type="submit">Add Location</button><div id="locationStatus" role="status"></div></form><div id="sellerLocations"></div>
         </section>
         <section id="dashStaff" class="panel-card seller-dash-section">
-          <h2>Staff Accounts</h2><p>Create staff sign-ins for your Pro store. Managers can manage toy listings and campaigns; viewers can access read-only dashboard data. Only the owner can manage staff, billing and store settings.</p>
+          <h2>Staff Accounts</h2><p>Create staff sign-ins for your Pro store. Managers can manage toy listings and campaigns; viewers can access read-only dashboard data. Only the owner can manage staff, billing and store settings. Set a unique temporary password and share it securely; do not reuse your own password.</p>
           <form id="staffForm" onsubmit="addStoreStaff(event)"><div class="dash-form-grid">
             <div class="field"><label>Staff name</label><input id="staffName" required></div><div class="field"><label>Staff email</label><input id="staffEmail" type="email" required></div>
             <div class="field"><label>Temporary password (10+ characters)</label><input id="staffPassword" type="password" minlength="10" required></div><div class="field"><label>Role</label><select id="staffRole"><option value="manager">Manager</option><option value="viewer">Viewer</option></select></div>
@@ -757,8 +750,14 @@
       <p>When you search for toys, we use your selected country, province, city, and optional postal code to tailor location-based search results. This information does not verify product stock or shipping availability. We do not store personal shopper payment card details on our servers.</p>
       <h3>2. Seller Registration Data</h3>
       <p>Information submitted by registered toy sellers (store name, contact email, store address, optional website, and product listings) is used to operate seller accounts and display permitted toy listings.</p>
-      <h3>3. Third-Party Links</h3>
-      <p>Where a product link is provided, clicking it opens the seller website. If no product link is available, shoppers can contact the seller by email. Review the seller's terms before completing a purchase.</p>
+      <h3>3. Third-Party Services and Links</h3>
+      <p>Retailer search results may be provided by Serper or a configured search provider. Location directory lookups may be provided by CountriesNow. Search location details are sent to these providers to retrieve results. Third-party retailer links may not be direct product pages; we display a retailer link only when a direct product URL is supplied. We do not verify stock, safety certification, delivery availability or final prices.</p>
+      <h3>4. Analytics and Retention</h3>
+      <p>For registered-seller listing analytics, the service records listing link clicks and may create a daily one-way hash derived from the visitor network address and a private server secret. Raw visitor addresses are not intentionally stored in the visitor analytics table. Analytics records are retained until deleted as part of routine database maintenance; a fixed retention schedule has not yet been implemented. Proxy networks, shared connections and privacy tools can affect estimates.</p>
+      <h3>5. Public Seller Information</h3>
+      <p>Seller store name, city, region, country, product listings, prices and any public seller website may be shown to shoppers. Private account email and full street address should not be shown in public search results.</p>
+      <h3>6. Children's Privacy</h3>
+      <p>This service is intended for adults shopping for or selling toys, not for children to create accounts. Do not submit a child's personal information. A dedicated children's privacy compliance review is required before public launch.</p>
     </div>
   </div>
 
@@ -1052,7 +1051,7 @@ function initCountries() {
     [cSel, regCSel].forEach(sel => {
       const opt=document.createElement("option");
       opt.value=country;
-      opt.textContent=country === "IRAN" ? "IRAN" : country;
+      opt.textContent=country.toLowerCase().replace(/\b[a-z]/g, letter => letter.toUpperCase());
       sel.appendChild(opt);
     });
   });
@@ -1219,7 +1218,6 @@ function setSellerStatus(id, message, good=false) {
 async function openAdminPanel(){
   const key=prompt("Enter the website admin key configured in Render:");
   if(!key) return;
-  sessionStorage.setItem("toyAdminKey",key);
   document.getElementById("adminKeyInput").value=key;
   showPage("adminPage","/admin");
   await loadAdminSellers();
@@ -1257,7 +1255,8 @@ async function submitSellerRegistration() {
     country:value("regCountry"), province, city, postal_code:value("regPostal"),
     store_address:value("regAddress"), store_url:value("regUrl"),
     delivery_available:document.getElementById("regDelivery").checked,
-    in_store_pickup:document.getElementById("regPickup").checked
+    in_store_pickup:document.getElementById("regPickup").checked,
+    terms_accepted:document.getElementById("termsAccepted").checked
   };
   const missing=[];
   if(!payload.store_name) missing.push("Store / Brand Name");
@@ -1271,6 +1270,7 @@ async function submitSellerRegistration() {
   if(payload.password.length>128){setSellerStatus("regStatus","Password cannot exceed 128 characters.");return;}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){setSellerStatus("regStatus","Enter a valid business email address.");return;}
   if(!payload.delivery_available&&!payload.in_store_pickup) { setSellerStatus("regStatus","Choose delivery, in-store purchase, or both."); return; }
+  if(!payload.terms_accepted) { setSellerStatus("regStatus","Please accept the Terms and Conditions and Privacy Policy."); return; }
   if(!document.getElementById("sellerConfirm").checked) {
     setSellerStatus("regStatus","Please confirm the seller rules and children's-toys-only policy."); return;
   }
@@ -1351,6 +1351,17 @@ async function loadSellerExtras() {
 }
 function renderSimpleRows(id,items,key,removable){const host=document.getElementById(id);if(!host)return;host.innerHTML="";items.forEach(item=>{const row=document.createElement("div");row.className="seller-listing";const p=document.createElement("span");p.textContent=item[key]+(item.role?" · "+item.role:"")+(item.status?" · "+item.status:"")+(item.priority?" · "+item.priority:"");row.appendChild(p);if(id==="sellerLocations"||id==="sellerStaff"||id==="sellerCampaigns"){const b=document.createElement("button");b.type="button";b.className="btn-back";b.textContent=id==="sellerLocations"?"Remove":id==="sellerStaff"?"Disable":"Cancel";b.onclick=async()=>{if(!confirm("Are you sure?"))return;try{const url=id==="sellerLocations"?"/api/seller/locations/":id==="sellerStaff"?"/api/seller/staff/":"/api/seller/promotions/";await sellerApi(url+item.id,{method:"DELETE"});await loadSellerExtras();}catch(e){alert(e.message);}};row.appendChild(b);}host.appendChild(row);});if(!items.length)host.textContent="No records yet.";}
 
+async function changeSellerPassword(event) {
+  event.preventDefault();
+  try {
+    const result = await sellerApi("/api/seller/password", {method:"POST", body:JSON.stringify({current_password:document.getElementById("currentSellerPassword").value,new_password:document.getElementById("newSellerPassword").value})});
+    setSellerStatus("passwordChangeStatus", result.message || "Password changed. Sign in again.", true);
+    sellerAccessToken=""; sessionStorage.removeItem("toySellerToken"); currentSeller=null;
+    document.getElementById("currentSellerPassword").value=""; document.getElementById("newSellerPassword").value="";
+    showPage("sellerPage","/seller-registration");
+  } catch(error) { setSellerStatus("passwordChangeStatus", error.message); }
+}
+
 function showSellerSection(section) {
   document.querySelectorAll(".seller-dash-section").forEach(el=>el.classList.remove("active"));
   const map={overview:"dashOverview",listings:"dashListings",addToy:"dashAddToy",profile:"dashProfile",fulfilment:"dashFulfilment",settings:"dashSettings",analytics:"dashAnalytics",locations:"dashLocations",staff:"dashStaff",campaigns:"dashCampaigns",support:"dashSupport",subscription:"dashSubscription"};
@@ -1388,7 +1399,6 @@ function editSellerToy(id) {
   document.getElementById("toyDescription").value=toy.description||"";
   document.getElementById("toyCategory").value=toy.category;
   document.getElementById("toyAge").value=toy.age_range;
-  document.getElementById("toyScale").value=toy.scale||"";
   document.getElementById("toyPrice").value=toy.price;
   document.getElementById("toyCurrency").value=toy.currency;
   document.getElementById("toyQuantity").value=toy.quantity;
@@ -1406,7 +1416,6 @@ async function saveSellerToy(event) {
     description:document.getElementById("toyDescription").value.trim(),
     category:document.getElementById("toyCategory").value,
     age_range:document.getElementById("toyAge").value,
-    scale:document.getElementById("toyScale").value,
     price:document.getElementById("toyPrice").value,
     currency:document.getElementById("toyCurrency").value,
     quantity:Number(document.getElementById("toyQuantity").value||0),
@@ -1495,8 +1504,8 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     const isSeller = item.seller_type === "Registered Seller";
     const isIntl = item.seller_type === "International Retailer" || (isSeller && item.market !== (document.getElementById("countrySel")?.value || "CANADA"));
     const badgeClass = isIntl ? "b-intl" : "b-local";
-    const displayAge = (selectedAge === "All") ? (item.age_category || "All Ages") : selectedAge;
-    const displayMetal = (selectedMetal === "All") ? (item.metal_years || "Standard Build") : selectedMetal;
+    const displayAge = isSeller ? ("Seller-stated age: " + (item.age_category || "Not supplied")) : "Age label not verified";
+    const displayMetal = isSeller ? (item.metal_years || "Category not supplied") : "Material not verified";
 
     const img = document.createElement("img");
     img.className = "toy-img";
@@ -1536,7 +1545,7 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     badgesDiv.className = "badges";
     if (item.promoted) badgesDiv.appendChild(makeBadge("Promoted", "b-local"));
     badgesDiv.appendChild(makeBadge(item.city_badge, badgeClass));
-    badgesDiv.appendChild(makeBadge("Age: " + displayAge, "b-spec"));
+    badgesDiv.appendChild(makeBadge(displayAge, "b-spec"));
     badgesDiv.appendChild(makeBadge(displayMetal, "b-spec"));
     if (item.seller_type === "Registered Seller") {
       if (item.delivery_available) badgesDiv.appendChild(makeBadge("Delivery", "b-local"));
@@ -1549,7 +1558,7 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
 
     const deliv = document.createElement("div");
     deliv.className = "delivery-txt";
-    deliv.textContent = item.delivery + (item.store_locations && item.store_locations.length ? " Additional store locations: " + item.store_locations.map(x => [x.name,x.address,x.city,x.province,x.country].filter(Boolean).join(", ")).join(" | ") : "");
+    deliv.textContent = item.delivery + (item.store_locations && item.store_locations.length ? " Additional store locations: " + item.store_locations.map(x => [x.name,x.city,x.province,x.country].filter(Boolean).join(", ")).join(" | ") : "");
     footer.appendChild(deliv);
 
     const btn = document.createElement("a");
@@ -1559,20 +1568,18 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
     btn.rel = "noopener noreferrer sponsored";
     if (item.buy_link && /^https?:\/\//i.test(item.buy_link)) {
       btn.href = item.buy_link;
-      btn.textContent = item.seller_type === "Registered Seller" ? "View product details ↗" : "View retailer offer ↗";
+      btn.textContent = item.seller_type === "Registered Seller" ? "View product details ↗" : "Open retailer product page ↗";
       btn.title = "Opens the seller or retailer product page. Confirm stock, delivery and final price before paying.";
-    } else if (item.seller_type === "Registered Seller" && item.seller_email) {
-      btn.href = "mailto:" + item.seller_email;
-      btn.target = "_self";
-      btn.rel = "nofollow";
-      btn.textContent = "Contact seller";
-      btn.title = "Email the seller to confirm availability and arrange the purchase.";
+    } else if (item.seller_type === "Registered Seller" && item.store_website) {
+      btn.href = item.store_website;
+      btn.textContent = "Visit seller website ↗";
+      btn.title = "Opens the seller website, not necessarily this exact product. Confirm availability and final price with the seller.";
     } else {
       btn.removeAttribute("href");
       btn.textContent = "Retailer link unavailable";
       btn.style.opacity = "0.6";
     }
-    if (isSeller && item.listing_id) { fetch("/api/listings/"+encodeURIComponent(item.listing_id)+"/view", {method:"POST", keepalive:true}).catch(()=>{}); }
+    if (isSeller && item.listing_id && btn.href) { btn.addEventListener("click", () => { fetch("/api/listings/"+encodeURIComponent(item.listing_id)+"/view", {method:"POST", keepalive:true}).catch(()=>{}); }, {once:true}); }
     footer.appendChild(btn);
     body.appendChild(footer);
     card.appendChild(body);
@@ -1627,17 +1634,17 @@ async function fetchLiveToys() {
   const province = provinceChoice === "__other__" ? document.getElementById("provinceOther").value.trim() : provinceChoice;
   const city = cityChoice === "__other__" ? document.getElementById("cityOther").value.trim() : cityChoice;
   const postal = document.getElementById("postalInput").value.trim();
-  const query = document.getElementById("queryInput").value.trim() || "Educational Toy";
+  const query = document.getElementById("queryInput").value.trim();
+  if (query.length < 2) { alert("Please enter a toy name or brand (at least 2 characters)."); document.getElementById("queryInput").focus(); return; }
   const age = document.getElementById("ageSel").value;
   const metal = document.getElementById("metalSel").value;
-  const scale = document.getElementById("toyScaleSearch").value;
 
   showPage("resultsPage");
   const status = document.getElementById("statusMsg");
   const localSec = document.getElementById("localSection");
   const intlSec = document.getElementById("intlSection");
   latestInternationalOffers = [];
-  latestSearchParams = {query, country, province, city, postal_code:postal, age, metal, scale};
+  latestSearchParams = {query, country, province, city, postal_code:postal, age, metal};
   internationalRequestNumber++;
   const intlCountrySel = document.getElementById("intlCountrySel");
   intlCountrySel.innerHTML = '<option value="">Select a country to search</option>';
@@ -1648,7 +1655,7 @@ async function fetchLiveToys() {
 
   const locText = [city, province, postal, country].filter(Boolean).join(", ");
   status.style.color = "#4e342e";
-  status.textContent = "Searching your local area first, then province/state, then the rest of " + country + "...";
+  status.textContent = "Searching registered sellers by saved store locations and retailer results for " + country + "...";
 
   try {
     const params = new URLSearchParams(latestSearchParams);
@@ -1662,7 +1669,7 @@ async function fetchLiveToys() {
 
     const localList = data.local_offers || [];
     latestAgeFilter = age; latestMetalFilter = metal;
-    const scopeLabels = {local:"Local area", province:"Province / state", country:"Same country"};
+    const scopeLabels = {local:"Selected city/area", province:"Selected province/state", country:"Selected country"};
     const scopeLabel = scopeLabels[data.local_scope] || "Same country";
     status.textContent = localList.length
       ? scopeLabel + " results for " + query + " in " + (data.area_label || locText) + ". " + (data.note || "")
