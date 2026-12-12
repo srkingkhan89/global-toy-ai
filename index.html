@@ -570,6 +570,11 @@
           <button type="button" data-dash="profile" onclick="showSellerSection('profile')">My Profile</button>
           <button type="button" data-dash="fulfilment" onclick="showSellerSection('fulfilment')">Delivery &amp; Pickup</button>
           <button type="button" data-dash="settings" onclick="showSellerSection('settings')">Settings</button>
+          <button type="button" data-dash="analytics" onclick="showSellerSection('analytics')">Analytics &amp; Reports</button>
+          <button type="button" data-dash="locations" onclick="showSellerSection('locations')">Store Locations</button>
+          <button type="button" data-dash="staff" onclick="showSellerSection('staff')">Staff Accounts</button>
+          <button type="button" data-dash="campaigns" onclick="showSellerSection('campaigns')">Promotions &amp; Campaigns</button>
+          <button type="button" data-dash="support" onclick="showSellerSection('support')">Support</button>
           <button type="button" data-dash="subscription" onclick="showSellerSection('subscription')">Subscription</button>
           <button type="button" onclick="logoutSeller()">Sign Out</button>
         </div>
@@ -646,8 +651,40 @@
           <p>Your seller sign-in uses your registered email and password. Keep your password private and sign out on shared devices.</p>
           <p id="sellerAccountEmail"></p><button type="button" class="btn-back" onclick="logoutSeller()">Sign Out</button>
         </section>
+        <section id="dashAnalytics" class="panel-card seller-dash-section">
+          <h2>Store Performance &amp; Reports</h2><p>View listing activity and estimated unique visitors. These figures are not purchases or verified people.</p>
+          <div class="dashboard-stat-grid"><div class="dashboard-stat"><strong id="reportViews">0</strong>Product card views</div><div class="dashboard-stat"><strong id="reportVisitors">0</strong>Daily unique visitor estimates</div></div>
+          <div id="sellerAnalyticsRows"></div><p class="field-help">Daily unique visitor estimates use a daily privacy-preserving hash of the visitor IP; a returning visitor on another day may be counted again. Shared networks and privacy tools can affect accuracy.</p>
+        </section>
+        <section id="dashLocations" class="panel-card seller-dash-section">
+          <h2>Multiple Store Locations</h2><p>Manage physical locations for your Pro store. Each location can be listed with its own address.</p>
+          <form id="locationForm" onsubmit="addStoreLocation(event)"><div class="dash-form-grid">
+            <div class="field"><label>Location name</label><input id="locName" required></div><div class="field"><label>Street address</label><input id="locAddress" required></div>
+            <div class="field"><label>City</label><input id="locCity" required></div><div class="field"><label>Province / State</label><input id="locProvince"></div>
+            <div class="field"><label>Country</label><input id="locCountry" required></div><div class="field"><label>Postal / ZIP</label><input id="locPostal"></div>
+          </div><button class="btn-search" type="submit">Add Location</button><div id="locationStatus" role="status"></div></form><div id="sellerLocations"></div>
+        </section>
+        <section id="dashStaff" class="panel-card seller-dash-section">
+          <h2>Staff Accounts</h2><p>Create staff sign-ins for your Pro store. Managers can manage toy listings and campaigns; viewers can access read-only dashboard data. Only the owner can manage staff, billing and store settings.</p>
+          <form id="staffForm" onsubmit="addStoreStaff(event)"><div class="dash-form-grid">
+            <div class="field"><label>Staff name</label><input id="staffName" required></div><div class="field"><label>Staff email</label><input id="staffEmail" type="email" required></div>
+            <div class="field"><label>Temporary password (10+ characters)</label><input id="staffPassword" type="password" minlength="10" required></div><div class="field"><label>Role</label><select id="staffRole"><option value="manager">Manager</option><option value="viewer">Viewer</option></select></div>
+          </div><button class="btn-search" type="submit">Create Staff Account</button><div id="staffStatus" role="status"></div></form><div id="sellerStaff"></div>
+        </section>
+        <section id="dashCampaigns" class="panel-card seller-dash-section">
+          <h2>Promotional Listings &amp; Campaigns</h2><p>Create a scheduled campaign for a toy listing. Available on Advance Pro and Pro after the selected subscription is active.</p>
+          <form id="campaignForm" onsubmit="createSellerCampaign(event)"><div class="dash-form-grid">
+            <div class="field"><label>Campaign title</label><input id="campaignTitle" required></div><div class="field"><label>Promote a toy (optional)</label><select id="campaignToy"><option value="">Store-wide campaign</option></select></div>
+            <div class="field"><label>Start date and time</label><input id="campaignStart" type="datetime-local" required></div><div class="field"><label>End date and time</label><input id="campaignEnd" type="datetime-local" required></div>
+            <div class="field" style="grid-column:1/-1"><label>Description</label><textarea id="campaignDescription" rows="3"></textarea></div>
+          </div><button class="btn-search" type="submit">Schedule Campaign</button><div id="campaignStatus" role="status"></div></form><div id="sellerCampaigns"></div>
+        </section>
+        <section id="dashSupport" class="panel-card seller-dash-section">
+          <h2>Seller Support</h2><p>Submit a support request. Pro requests are tagged as priority; this prototype does not promise a response-time SLA.</p>
+          <form id="supportForm" onsubmit="submitSellerSupport(event)"><div class="dash-form-grid"><div class="field"><label>Subject</label><input id="supportSubject" required></div><div class="field" style="grid-column:1/-1"><label>How can we help?</label><textarea id="supportMessage" rows="4" required></textarea></div></div><button class="btn-search" type="submit">Submit Support Request</button><div id="supportStatus" role="status"></div></form><div id="sellerSupportRequests"></div>
+        </section>
         <section id="dashSubscription" class="panel-card seller-dash-section">
-          <h2>Subscription</h2><p id="sellerPlanSummary">Loading your plan…</p><p>Proposed prices are shown in CAD. Billing is not connected, and no payment is being collected.</p><div id="sellerPlanUsage" class="dashboard-stat"></div><p><a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">View all plans</a></p>
+          <h2>Subscription</h2><p id="sellerPlanSummary">Loading your plan…</p><p>Plan selection and payment collection will be enabled when secure billing is connected. No payment is currently collected.</p><div id="sellerPlanUsage" class="dashboard-stat"></div><p><a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">View all plans</a></p>
         </section>
       </div>
     </div>
@@ -687,16 +724,16 @@
         <div class="subscription-label">For established stores</div><h3>Advance Pro</h3>
         <div class="subscription-price"><strong>$24.99</strong><span>/ month CAD</span></div>
         <p class="listing-limit">250 active toy listings</p>
-        <ul><li>Everything in Advance</li><li>Advanced visitor and product-view reports <em>(not enabled in this prototype)</em></li><li>Promotional listing options <em>(not enabled in this prototype)</em></li></ul>
+        <ul><li>Everything in Advance</li><li>Advanced visitor and product-view reports</li><li>Promotional listings and scheduled campaigns</li></ul>
       </article>
       <article class="subscription-card">
         <div class="subscription-label">For high-volume sellers</div><h3>Pro</h3>
         <div class="subscription-price"><strong>$49.99</strong><span>/ month CAD</span></div>
         <p class="listing-limit">Unlimited active toy listings</p>
-        <ul><li>Everything in Advance Pro</li><li>Multiple store locations <em>(not enabled in this prototype)</em></li><li>Multiple staff accounts <em>(not enabled in this prototype)</em></li><li>Priority support and promotional campaigns <em>(not enabled in this prototype)</em></li></ul>
+        <ul><li>Everything in Advance Pro</li><li>Multiple store locations</li><li>Multiple staff accounts with roles</li><li>Priority-tagged support and promotional campaigns</li></ul>
       </article>
     </div>
-    <div class="subscription-note panel-card"><strong>Billing notice:</strong> Prices are proposed introductory monthly prices in CAD. Checkout and automatic renewals are not connected, so no subscription payment is currently collected. The Standard plan listing cap and basic product-link view counts are active in this prototype. Advanced reports, promotions, multiple locations, staff accounts and priority support still need implementation. Higher-tier activation awaits secure billing integration.</div>
+    <div class="subscription-note panel-card"><strong>Billing notice:</strong> Prices are proposed introductory monthly prices in CAD. Checkout and automatic renewals are not connected, so no subscription payment is currently collected. Seller analytics, location management, staff roles, campaign scheduling and priority-tagged support tools are implemented. Higher-tier features are restricted to their advertised plans; plan upgrades, checkout and automatic renewals will activate after secure billing integration. No subscription payments are currently collected.</div>
   </div>
 
   <div id="aboutPage" class="page-section">
@@ -1297,11 +1334,26 @@ async function loadSellerDashboard() {
     document.getElementById("sellerPlanSummary").textContent=plan.plan_name+" plan · $"+plan.price_cad_per_month+" CAD/month · Billing not connected";
     document.getElementById("sellerPlanUsage").textContent=plan.active_listings+" / "+(plan.active_listing_limit===null?"Unlimited":plan.active_listing_limit)+" active toy listings";
   } catch(e) { document.getElementById("sellerPlanSummary").textContent="Plan information is temporarily unavailable."; }
+  await loadSellerExtras();
 }
+async function loadSellerExtras() {
+  const safe = async (url, fallback) => { try { return await sellerApi(url); } catch(e) { return fallback; } };
+  const analytics=await safe("/api/seller/analytics",{total_views:0,visitor_days:0,listings:[]});
+  document.getElementById("reportViews").textContent=analytics.total_views||0;
+  document.getElementById("reportVisitors").textContent=analytics.visitor_days||0;
+  const rows=document.getElementById("sellerAnalyticsRows"); rows.innerHTML="";
+  (analytics.listings||[]).forEach(x=>{const p=document.createElement("p");p.textContent=x.title+" — "+x.views+" views · "+(x.visitor_days||0)+" visitor-days";rows.appendChild(p);});
+  const loc=await safe("/api/seller/locations",{locations:[]}); renderSimpleRows("sellerLocations",loc.locations||[],"name",true);
+  const staff=await safe("/api/seller/staff",{staff:[]}); renderSimpleRows("sellerStaff",staff.staff||[],"email",false);
+  const camp=await safe("/api/seller/promotions",{promotions:[]}); renderSimpleRows("sellerCampaigns",camp.promotions||[],"title",false);
+  const support=await safe("/api/seller/support",{requests:[]}); renderSimpleRows("sellerSupportRequests",support.requests||[],"subject",false);
+  const toySelect=document.getElementById("campaignToy"); if(toySelect){toySelect.innerHTML='<option value="">Store-wide campaign</option>';sellerToyCache.forEach(t=>{const o=document.createElement("option");o.value=t.id;o.textContent=t.title;toySelect.appendChild(o);});}
+}
+function renderSimpleRows(id,items,key,removable){const host=document.getElementById(id);if(!host)return;host.innerHTML="";items.forEach(item=>{const row=document.createElement("div");row.className="seller-listing";const p=document.createElement("span");p.textContent=item[key]+(item.role?" · "+item.role:"")+(item.status?" · "+item.status:"")+(item.priority?" · "+item.priority:"");row.appendChild(p);if(id==="sellerLocations"||id==="sellerStaff"||id==="sellerCampaigns"){const b=document.createElement("button");b.type="button";b.className="btn-back";b.textContent=id==="sellerLocations"?"Remove":id==="sellerStaff"?"Disable":"Cancel";b.onclick=async()=>{if(!confirm("Are you sure?"))return;try{const url=id==="sellerLocations"?"/api/seller/locations/":id==="sellerStaff"?"/api/seller/staff/":"/api/seller/promotions/";await sellerApi(url+item.id,{method:"DELETE"});await loadSellerExtras();}catch(e){alert(e.message);}};row.appendChild(b);}host.appendChild(row);});if(!items.length)host.textContent="No records yet.";}
 
 function showSellerSection(section) {
   document.querySelectorAll(".seller-dash-section").forEach(el=>el.classList.remove("active"));
-  const map={overview:"dashOverview",listings:"dashListings",addToy:"dashAddToy",profile:"dashProfile",fulfilment:"dashFulfilment",settings:"dashSettings",subscription:"dashSubscription"};
+  const map={overview:"dashOverview",listings:"dashListings",addToy:"dashAddToy",profile:"dashProfile",fulfilment:"dashFulfilment",settings:"dashSettings",analytics:"dashAnalytics",locations:"dashLocations",staff:"dashStaff",campaigns:"dashCampaigns",support:"dashSupport",subscription:"dashSubscription"};
   document.getElementById(map[section]||"dashOverview").classList.add("active");
   document.querySelectorAll(".dashboard-nav button[data-dash]").forEach(btn=>btn.classList.toggle("active",btn.dataset.dash===section));
 }
@@ -1378,6 +1430,11 @@ async function deleteSellerToy(id) {
   try {await sellerApi("/api/seller/toys/"+id,{method:"DELETE"});await loadSellerDashboard();}
   catch(err){alert(err.message);}
 }
+async function addStoreLocation(event){event.preventDefault();const v=id=>document.getElementById(id).value.trim();try{await sellerApi("/api/seller/locations",{method:"POST",body:JSON.stringify({name:v("locName"),address:v("locAddress"),city:v("locCity"),province:v("locProvince"),country:v("locCountry"),postal_code:v("locPostal")})});document.getElementById("locationStatus").textContent="Location added.";event.target.reset();await loadSellerExtras();}catch(e){document.getElementById("locationStatus").textContent=e.message;}}
+async function addStoreStaff(event){event.preventDefault();const v=id=>document.getElementById(id).value.trim();try{await sellerApi("/api/seller/staff",{method:"POST",body:JSON.stringify({name:v("staffName"),email:v("staffEmail"),password:document.getElementById("staffPassword").value,role:document.getElementById("staffRole").value})});document.getElementById("staffStatus").textContent="Staff account created. Send credentials privately.";event.target.reset();await loadSellerExtras();}catch(e){document.getElementById("staffStatus").textContent=e.message;}}
+async function createSellerCampaign(event){event.preventDefault();const v=id=>document.getElementById(id).value;try{await sellerApi("/api/seller/promotions",{method:"POST",body:JSON.stringify({title:v("campaignTitle"),description:v("campaignDescription"),toy_id:v("campaignToy")?Number(v("campaignToy")):null,starts_at:new Date(v("campaignStart")).toISOString(),ends_at:new Date(v("campaignEnd")).toISOString()})});document.getElementById("campaignStatus").textContent="Campaign scheduled.";event.target.reset();await loadSellerExtras();}catch(e){document.getElementById("campaignStatus").textContent=e.message;}}
+async function submitSellerSupport(event){event.preventDefault();try{const data=await sellerApi("/api/seller/support",{method:"POST",body:JSON.stringify({subject:document.getElementById("supportSubject").value.trim(),message:document.getElementById("supportMessage").value.trim()})});document.getElementById("supportStatus").textContent=data.message;event.target.reset();await loadSellerExtras();}catch(e){document.getElementById("supportStatus").textContent=e.message;}}
+
 function fillSellerProfile() {
   if(!currentSeller)return;
   document.getElementById("profileStore").value=currentSeller.store_name||"";
@@ -1477,6 +1534,7 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
 
     const badgesDiv = document.createElement("div");
     badgesDiv.className = "badges";
+    if (item.promoted) badgesDiv.appendChild(makeBadge("Promoted", "b-local"));
     badgesDiv.appendChild(makeBadge(item.city_badge, badgeClass));
     badgesDiv.appendChild(makeBadge("Age: " + displayAge, "b-spec"));
     badgesDiv.appendChild(makeBadge(displayMetal, "b-spec"));
@@ -1491,7 +1549,7 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
 
     const deliv = document.createElement("div");
     deliv.className = "delivery-txt";
-    deliv.textContent = item.delivery;
+    deliv.textContent = item.delivery + (item.store_locations && item.store_locations.length ? " Additional store locations: " + item.store_locations.map(x => [x.name,x.address,x.city,x.province,x.country].filter(Boolean).join(", ")).join(" | ") : "");
     footer.appendChild(deliv);
 
     const btn = document.createElement("a");
@@ -1514,7 +1572,7 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
       btn.textContent = "Retailer link unavailable";
       btn.style.opacity = "0.6";
     }
-    if (isSeller && item.listing_id) { btn.addEventListener("click", function(){ fetch("/api/listings/"+encodeURIComponent(item.listing_id)+"/view", {method:"POST", keepalive:true}).catch(()=>{}); }); }
+    if (isSeller && item.listing_id) { fetch("/api/listings/"+encodeURIComponent(item.listing_id)+"/view", {method:"POST", keepalive:true}).catch(()=>{}); }
     footer.appendChild(btn);
     body.appendChild(footer);
     card.appendChild(body);
