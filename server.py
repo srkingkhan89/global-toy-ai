@@ -1,6 +1,5 @@
-import os, re, secrets, hashlib, logging
+import os, re, secrets, hashlib, logging, unicodedata, time
 from datetime import datetime, timezone, timedelta
-from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, List
 
@@ -9,7 +8,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, DateTime, Numeric, Text, UniqueConstraint, select, inspect, text
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, DateTime, Numeric, Text, UniqueConstraint, select, inspect, text, func
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.exc import IntegrityError
 
@@ -175,9 +174,12 @@ for table_name, column_name, sql_type in [
 ]:
     ensure_column(table_name, column_name, sql_type)
 
-app = FastAPI(title="Global AI Toy Finder API", version="2.0.0")
+app = FastAPI(title="Global AI Toy Finder API", version="2.1.0")
+_SEARCH_HITS = {}
+_SEARCH_CACHE = {}
+_VIEW_HITS = {}
 logger = logging.getLogger("global_toy_finder.search")
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Content-Type", "X-Admin-Key", "Authorization"])
+app.add_middleware(CORSMiddleware, allow_origins=[x.strip() for x in os.getenv("ALLOWED_ORIGINS", "https://global-toy-ai.onrender.com").split(",") if x.strip()], allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Content-Type", "X-Admin-Key", "Authorization"])
 SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
 # Optional legacy fallback; Serper is the primary shopping provider.
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
@@ -261,8 +263,8 @@ def location_cities(country: str, state: str = Query(..., min_length=1, max_leng
     except (requests.RequestException, ValueError, TypeError):
         return {"country": country, "state": state, "cities": [], "source": "fallback"}
 
-AGE_KEYWORDS = {"0-3 Years":"baby toddler 0-3 years", "4-7 Years":"kids 4-7 years", "8-12 Years":"kids 8-12 years", "13-17 Years":"teen toys 13-17 years"}
-MATERIAL_KEYWORDS = {"Educational Toys":"educational STEM learning", "Baby Toys":"baby infant sensory", "Mind Testing Toys":"brain teaser puzzle logic", "Die-Cast Metal (3+ Yrs)":"die-cast toy vehicles", "Stainless Steel (8+ Yrs)":"stainless steel toy"}
+AGE_KEYWORDS = {}
+MATERIAL_KEYWORDS = {}
 
 ALLOWED_TOY_CATEGORIES = {
     "Educational Toys", "Baby & Toddler Toys", "Building & Construction Toys",
@@ -273,7 +275,7 @@ ALLOWED_TOY_CATEGORIES = {
 }
 ALLOWED_AGE_RANGES = {"All ages", "0-3 Years", "4-7 Years", "8-12 Years", "13-17 Years"}
 BLOCKED_PRODUCT_TERMS = re.compile(
-    r"\b(adult|18\s*\+|18\s+and\s+up|ages?\s+18|xxx|sex(?:ual)?|porn(?:ography)?|erotic|lingerie|"
+    r"\b(18\s*\+|18\s+and\s+up|ages?\s+18|xxx|sex(?:ual)?|porn(?:ography)?|erotic|lingerie|adult\s+(?:toy|product|novelty)|"
     r"vibrator|dildo|fetish|weapon|firearm|ammunition|gun|rifle|pistol|knife|"
     r"switchblade|taser|pepper spray|cigarette|tobacco|vape|alcohol|cannabis|"
     r"marijuana|thc|cocaine|heroin|drug paraphernalia)\b", re.I
@@ -313,6 +315,7 @@ class SellerRegistration(BaseModel):
     store_url: str = Field(default="", max_length=500)
     delivery_available: bool = False
     in_store_pickup: bool = False
+    terms_accepted: bool = False
 
 class SellerFulfilmentUpdate(BaseModel):
     delivery_available: bool = False
@@ -351,7 +354,7 @@ class SellerStatusUpdate(BaseModel):
 def seller_plan_info(db, seller):
     code = seller.plan_code if seller.plan_code in PLAN_CATALOG else "standard"
     plan = PLAN_CATALOG[code]
-    active_count = len(db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id, SellerToy.status == "published")).all())
+    active_count = db.scalar(select(func.count(SellerToy.id)).where(SellerToy.seller_id == seller.id, SellerToy.status == "published")) or 0
     return {"plan_code": code, "plan_name": plan["name"], "price_cad_per_month": plan["price_cad"],
             "active_listing_limit": plan["active_listing_limit"], "active_listings": active_count,
             "subscription_status": seller.subscription_status, "billing_enabled": False}
@@ -466,10 +469,12 @@ def register_seller(payload: SellerRegistration):
         raise HTTPException(422, "Store website must start with https:// or http://.")
     if not (payload.delivery_available or payload.in_store_pickup):
         raise HTTPException(422, "Choose delivery, in-store purchase, or both.")
+    if not payload.terms_accepted:
+        raise HTTPException(422, "Please accept the Terms and Conditions and seller rules.")
     db = SessionLocal()
     try:
         seller = Seller(store_name=payload.store_name.strip(), owner_name=payload.owner_name.strip(),
-            email=payload.email.lower().strip(), country=payload.country.strip(),
+            email=payload.email.lower().strip(), country=payload.country.strip().title(),
             province=payload.province.strip(), city=payload.city.strip(),
             postal_code=payload.postal_code.strip(), store_address=payload.store_address.strip(),
             store_url=payload.store_url.strip(), password_hash=hash_password(payload.password),
@@ -509,6 +514,26 @@ def seller_login(payload: SellerLogin):
     finally:
         db.close()
 
+class PasswordChangeInput(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=10, max_length=128)
+
+@app.post("/api/seller/password")
+def change_seller_password(payload: PasswordChangeInput, authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, actor = require_seller(authorization, db)
+        require_role(actor, {"owner"})
+        if not seller.password_hash or not verify_password(payload.current_password, seller.password_hash):
+            raise HTTPException(400, "Current password is incorrect.")
+        seller.password_hash = hash_password(payload.new_password)
+        # Revoke all existing sessions after password change.
+        db.query(SellerSession).filter(SellerSession.seller_id == seller.id).delete(synchronize_session=False)
+        db.commit()
+        return {"message":"Password changed. Please sign in again on your devices."}
+    finally:
+        db.close()
+
 @app.get("/api/seller/profile")
 def get_seller_profile(authorization: Optional[str] = Header(default=None)):
     db = SessionLocal()
@@ -527,7 +552,7 @@ def update_seller_profile(payload: SellerProfileUpdate, authorization: Optional[
         seller, actor = require_seller(authorization, db)
         require_role(actor, {"owner"})
         for field in ["store_name","owner_name","country","province","city","store_address","postal_code","store_url"]:
-            setattr(seller, field, getattr(payload, field).strip())
+            setattr(seller, field, getattr(payload, field).strip().title() if field == "country" else getattr(payload, field).strip())
         db.commit(); db.refresh(seller)
         return {"seller":seller_public(seller), "message":"Seller profile updated."}
     finally:
@@ -581,27 +606,30 @@ def get_seller_analytics(authorization: Optional[str] = Header(default=None), da
         seller, actor = require_seller(authorization, db)
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         toys = db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id)).all()
-        rows = []
-        for toy in toys:
-            views = db.scalars(select(ListingView).where(ListingView.toy_id == toy.id, ListingView.viewed_at >= cutoff)).all()
-            visitors = db.scalars(select(VisitorEvent).where(VisitorEvent.toy_id == toy.id, VisitorEvent.viewed_at >= cutoff)).all()
-            rows.append({"toy_id": toy.id, "title": toy.title, "status": toy.status, "views": len(views),
-                         "visitor_days": len({v.visitor_hash for v in visitors})})
+        view_counts = dict(db.execute(select(ListingView.toy_id, func.count(ListingView.id)).where(ListingView.seller_id == seller.id, ListingView.viewed_at >= cutoff).group_by(ListingView.toy_id)).all())
+        visitor_counts = dict(db.execute(select(VisitorEvent.toy_id, func.count(func.distinct(VisitorEvent.visitor_hash))).where(VisitorEvent.seller_id == seller.id, VisitorEvent.viewed_at >= cutoff).group_by(VisitorEvent.toy_id)).all())
+        rows = [{"toy_id": toy.id, "title": toy.title, "status": toy.status, "views": int(view_counts.get(toy.id, 0)), "visitor_days": int(visitor_counts.get(toy.id, 0))} for toy in toys]
         plan_code = seller.plan_code if seller.plan_code in PLAN_CATALOG else "standard"
         basic_enabled = plan_code in {"advance", "advance_pro", "pro"}
         advanced_enabled = plan_code in {"advance_pro", "pro"}
-        all_events = db.scalars(select(VisitorEvent).where(VisitorEvent.seller_id == seller.id, VisitorEvent.viewed_at >= cutoff)).all() if advanced_enabled else []
+        visitor_days = db.scalar(select(func.count(func.distinct(VisitorEvent.visitor_hash))).where(VisitorEvent.seller_id == seller.id, VisitorEvent.viewed_at >= cutoff)) if advanced_enabled else 0
         if not basic_enabled:
             rows = [{"toy_id": x["toy_id"], "title": x["title"], "status": x["status"], "views": 0, "visitor_days": 0} for x in rows]
         return {"plan": seller_plan_info(db, seller), "period_days": days,
                 "basic_analytics_enabled": basic_enabled, "advanced_analytics_enabled": advanced_enabled,
-                "total_views": sum(x["views"] for x in rows), "visitor_days": len({v.visitor_hash for v in all_events}),
-                "listings": rows, "note": "Visitor counts are daily unique visitor estimates (visitor-days), using a daily salted hash of the visitor IP. A returning visitor on another day may be counted again; these are not exact people or sales."}
+                "total_views": sum(x["views"] for x in rows), "visitor_days": int(visitor_days or 0),
+                "listings": rows, "note": "Visitor counts are approximate daily visitor hashes (visitor-days), not verified distinct people or sales. They require VISITOR_HASH_SECRET and may be affected by proxies, shared networks and privacy tools."}
     finally:
         db.close()
 
 @app.post("/api/listings/{toy_id}/view")
 def record_listing_view(toy_id: int, request: Request):
+    now_mono = time.monotonic()
+    client_key = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "unknown"))
+    recent = [stamp for stamp in _VIEW_HITS.get(client_key, []) if now_mono - stamp < 60]
+    if len(recent) >= 40:
+        raise HTTPException(429, "Too many product-link clicks. Please try again later.")
+    recent.append(now_mono); _VIEW_HITS[client_key] = recent
     db = SessionLocal()
     try:
         toy = db.get(SellerToy, toy_id)
@@ -610,9 +638,13 @@ def record_listing_view(toy_id: int, request: Request):
         db.add(ListingView(toy_id=toy.id, seller_id=toy.seller_id))
         # Hash the client address with a daily salt; never store the raw address.
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        visitor_source = request.client.host if request.client else "anonymous"
-        visitor_hash = hashlib.sha256((day + visitor_source + os.getenv("VISITOR_HASH_SECRET", "local-salt-change-before-launch")).encode()).hexdigest()
-        db.add(VisitorEvent(seller_id=toy.seller_id, toy_id=toy.id, visitor_hash=visitor_hash))
+        visitor_source = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "anonymous"))
+        visitor_secret = os.getenv("VISITOR_HASH_SECRET", "").strip()
+        if visitor_secret:
+            visitor_hash = hashlib.sha256((day + visitor_source + visitor_secret).encode()).hexdigest()
+            existing = db.scalar(select(VisitorEvent).where(VisitorEvent.seller_id == toy.seller_id, VisitorEvent.toy_id == toy.id, VisitorEvent.visitor_hash == visitor_hash, VisitorEvent.viewed_at >= datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)))
+            if not existing:
+                db.add(VisitorEvent(seller_id=toy.seller_id, toy_id=toy.id, visitor_hash=visitor_hash))
         db.commit()
         return {"recorded": True}
     finally:
@@ -639,7 +671,7 @@ def save_seller_toy(db, seller, payload, toy=None):
     if toy is None:
         plan_code = seller.plan_code if seller.plan_code in PLAN_CATALOG else "standard"
         limit = PLAN_CATALOG[plan_code]["active_listing_limit"]
-        active_count = len(db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id, SellerToy.status == "published")).all())
+        active_count = db.scalar(select(func.count(SellerToy.id)).where(SellerToy.seller_id == seller.id, SellerToy.status == "published")) or 0
         if limit is not None and active_count >= limit:
             raise HTTPException(403, f"Your {PLAN_CATALOG[plan_code]['name']} plan allows {limit} active toy listings. Higher-tier plan activation requires subscription billing.")
         toy = SellerToy(seller_id=seller.id)
@@ -741,8 +773,9 @@ def add_seller_location(payload: LocationInput, authorization: Optional[str] = H
     db=SessionLocal()
     try:
         seller,actor=require_seller(authorization,db); require_role(actor,{"owner"})
-        count=db.scalar(select(StoreLocation).where(StoreLocation.seller_id==seller.id,StoreLocation.active==True))
+        count=db.scalar(select(func.count(StoreLocation.id)).where(StoreLocation.seller_id==seller.id,StoreLocation.active==True)) or 0
         if seller.plan_code != "pro": raise HTTPException(403,"Multiple store locations are included in Pro. Upgrade after billing is connected.")
+        if count >= 25: raise HTTPException(403,"This prototype supports up to 25 saved store locations per seller.")
         row=StoreLocation(seller_id=seller.id,**payload.model_dump()); db.add(row); db.commit(); db.refresh(row)
         return {"location":{"id":row.id,"name":row.name},"message":"Store location added."}
     finally: db.close()
@@ -773,7 +806,10 @@ def add_seller_staff(payload: StaffInput, authorization: Optional[str] = Header(
         seller,actor=require_seller(authorization,db); require_role(actor,{"owner"})
         if seller.plan_code != "pro": raise HTTPException(403,"Multiple staff accounts are included in Pro. Upgrade after billing is connected.")
         if payload.role not in {"manager","viewer"}: raise HTTPException(422,"Role must be manager or viewer.")
-        row=SellerStaff(seller_id=seller.id,name=payload.name.strip(),email=payload.email.lower().strip(),password_hash=hash_password(payload.password),role=payload.role)
+        staff_email=payload.email.lower().strip()
+        if db.scalar(select(Seller.id).where(Seller.email == staff_email)):
+            raise HTTPException(409,"This email already belongs to a seller owner. Use a different staff email.")
+        row=SellerStaff(seller_id=seller.id,name=payload.name.strip(),email=staff_email,password_hash=hash_password(payload.password),role=payload.role)
         db.add(row); db.commit(); db.refresh(row)
         return {"staff":{"id":row.id,"name":row.name,"email":row.email,"role":row.role},"message":"Staff account created. Share the sign-in details with the staff member through a secure channel."}
     except IntegrityError:
@@ -808,7 +844,7 @@ def seller_promotions(authorization: Optional[str] = Header(default=None)):
     try:
         seller,actor=require_seller(authorization,db)
         rows=db.scalars(select(Promotion).where(Promotion.seller_id==seller.id).order_by(Promotion.starts_at.desc())).all()
-        return {"promotions":[{"id":x.id,"title":x.title,"description":x.description,"toy_id":x.toy_id,"starts_at":x.starts_at.isoformat(),"ends_at":x.ends_at.isoformat(),"status":x.status} for x in rows]}
+        return {"promotions":[{"id":x.id,"title":x.title,"description":x.description,"toy_id":x.toy_id,"starts_at":x.starts_at.isoformat(),"ends_at":x.ends_at.isoformat(),"status":("active" if x.starts_at <= datetime.now(timezone.utc) <= x.ends_at else ("expired" if x.ends_at < datetime.now(timezone.utc) else "scheduled"))} for x in rows]}
     finally: db.close()
 
 @app.post("/api/seller/promotions")
@@ -864,17 +900,28 @@ def create_seller_support(payload: SupportInput, authorization: Optional[str] = 
 
 @app.get("/api/search-toys")
 def search_toys(
+    request: Request,
     query: str = Query(..., min_length=2, max_length=120),
     country: str = "CANADA", province: str = "", city: str = "", postal_code: str = "",
     age: str = "All", metal: str = "All", international_country: str = "",
 ):
+    now_mono = __import__("time").monotonic()
+    client_key = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "unknown"))
+    recent = [stamp for stamp in _SEARCH_HITS.get(client_key, []) if now_mono - stamp < 60]
+    if len(recent) >= 20:
+        raise HTTPException(429, "Too many searches. Please wait one minute and try again.")
+    recent.append(now_mono); _SEARCH_HITS[client_key] = recent
     country_key = country.strip().upper()
     province_value = province.strip()
     city_value = city.strip()
     postal_value = postal_code.strip()
     international_key = international_country.strip().upper()
-    local_cfg = COUNTRY_SEARCH.get(country_key) or ((COUNTRY_ISO.get(country_key), "google.com", "USD") if COUNTRY_ISO.get(country_key) else None)
-    terms = [query.strip(), AGE_KEYWORDS.get(age, ""), MATERIAL_KEYWORDS.get(metal, "")]
+    cache_key = (query.strip().casefold(), country_key, province_value.casefold(), city_value.casefold(), postal_value.casefold(), age, metal, international_key)
+    cached = _SEARCH_CACHE.get(cache_key)
+    if cached and time.monotonic() - cached[0] < 90:
+        return cached[1]
+    local_cfg = COUNTRY_SEARCH.get(country_key) or ((COUNTRY_ISO.get(country_key), "google.com", None) if COUNTRY_ISO.get(country_key) else None)
+    terms = [query.strip(), metal if metal and metal != "All" else ""]
     base_query = " ".join(x for x in terms if x)
 
     def parse_price(price_text):
@@ -919,24 +966,28 @@ def search_toys(
             found = []
             for item in raw_items[:10]:
                 title = str(item.get("title") or "Product listing")
+                if re.search(r"\b0+\b", title) and len(re.findall(r"[A-Za-z]{2,}", title)) <= 1:
+                    continue
                 price = item.get("price")
                 amount = item.get("extracted_price")
                 if amount is None:
                     amount = parse_price(price)
-                link = item.get("link") or item.get("product_link")
-                if not price or amount is None or not link or not str(link).startswith(("https://", "http://")):
+                link = item.get("productLink") or item.get("product_link") or ""
+                if link and re.search(r"https?://([^/]*\.)?(google\.[^/]+|google\.com)(/|$)", str(link), re.I):
+                    link = ""
+                if not price or amount is None:
                     continue
                 if BLOCKED_PRODUCT_TERMS.search(title):
                     continue
                 found.append({
                     "title": title, "seller": item.get("source", "Retailer"),
                     "price": str(price), "extracted_price": amount,
-                    "currency": item.get("currency") or currency, "market": market_name,
-                    "delivery": item.get("delivery") or "Shipping to your postal code is not verified; check retailer.",
+                    "currency": item.get("currency") or currency or "Currency not supplied", "market": market_name,
+                    "delivery": "Retailer delivery, stock and postal-code availability have not been verified.",
                     "city_badge": scope_label,
                     "image_url": item.get("imageUrl") or item.get("thumbnail") or "",
                     "buy_link": link, "seller_type": "International Retailer" if market_name != country_key else "Retailer",
-                    "age_category": age, "metal_years": metal,
+                    "age_category": "Not verified", "metal_years": "Not verified",
                     "rating": item.get("rating"), "rating_count": item.get("ratingCount"),
                 })
             return found, None
@@ -948,23 +999,27 @@ def search_toys(
     db = SessionLocal()
     try:
         seller_rows = db.execute(select(Seller, SellerToy).join(SellerToy, SellerToy.seller_id == Seller.id).where(
-            Seller.status.in_(["active", "approved"]), SellerToy.status.in_(["published", "approved"]))).all()
+            Seller.status.in_(["active", "approved"]), SellerToy.status.in_(["published", "approved"]), SellerToy.quantity > 0).order_by(SellerToy.created_at.desc()).limit(5000)).all()
     finally:
         db.close()
 
     query_terms = [part for part in re.findall(r"[a-z0-9]+", query.lower()) if len(part) > 1]
-    def seller_listing(seller, toy):
+    def norm_location(value):
+        value = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode("ascii").casefold()
+        return re.sub(r"[^a-z0-9]", "", value)
+    def seller_listing(seller, toy, matched_location=None):
+        matched_location = matched_location or {"city":seller.city,"province":seller.province,"country":seller.country}
         return {
             "title": toy.title, "seller": seller.store_name,
             "price": f"{toy.price} {toy.currency}", "extracted_price": float(toy.price),
             "currency": toy.currency, "market": seller.country,
-            "delivery": f"Store: {seller.store_address}, {seller.city}, {seller.province}, {seller.country}. Confirm availability and payment details with seller.",
-            "city_badge": f"Registered seller · {seller.city}, {seller.province}",
+            "delivery": "Confirm current stock, final price, delivery and pickup arrangements with the seller.",
+            "city_badge": f"Registered seller · {matched_location.get('city')}, {matched_location.get('province')}",
             "image_url": toy.image_url or "", "buy_link": toy.product_url or "",
             "seller_type": "Registered Seller", "age_category": toy.age_range, "metal_years": toy.category,
-            "listing_id": toy.id, "seller_id": seller.id, "store_website": seller.store_url or "", "seller_email": seller.email,
+            "listing_id": toy.id, "seller_id": seller.id, "store_website": seller.store_url or "",
             "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
-            "store_locations": locations_by_seller.get(seller.id, []), "promoted": toy.id in active_promoted_ids or seller.id in active_promoted_seller_ids,
+            "store_locations": [{"name":x["name"],"city":x["city"],"province":x["province"],"country":x["country"]} for x in locations_by_seller.get(seller.id, [])], "promoted": toy.id in active_promoted_ids or seller.id in active_promoted_seller_ids,
         }
 
     db = SessionLocal()
@@ -984,10 +1039,12 @@ def search_toys(
     for seller, toy in seller_rows:
         if age != "All" and toy.age_range not in {"All ages", age}:
             continue
+        if metal != "All" and toy.category != metal:
+            continue
         title_lower = (toy.title + " " + (toy.description or "") + " " + (toy.category or "")).lower()
         if BLOCKED_PRODUCT_TERMS.search(title_lower):
             continue
-        if query_terms and not all(term in title_lower for term in query_terms):
+        if query_terms and not any(term in title_lower for term in query_terms):
             continue
         matching_sellers.append((seller, toy))
     matching_sellers.sort(key=lambda pair: pair[1].id in active_promoted_ids or pair[0].id in active_promoted_seller_ids, reverse=True)
@@ -999,7 +1056,7 @@ def search_toys(
         # in the international dropdown. No other overseas market is queried.
         if international_key == country_key:
             raise HTTPException(422, "Choose a country different from your selected home country.")
-        intl_cfg = COUNTRY_SEARCH.get(international_key)
+        intl_cfg = COUNTRY_SEARCH.get(international_key) or ((COUNTRY_ISO.get(international_key), "google.com", None) if COUNTRY_ISO.get(international_key) else None)
         if not intl_cfg:
             raise HTTPException(422, f"International shopping search is not configured for {international_country} yet.")
         international, error = search_market(
@@ -1011,14 +1068,14 @@ def search_toys(
         for seller, toy in matching_sellers:
             if seller.country.strip().upper() == international_key:
                 international.append(seller_listing(seller, toy))
-        available_countries = sorted(name for name in COUNTRY_SEARCH if name != country_key)
+        available_countries = sorted(name for name in COUNTRY_ISO if name != country_key)
     else:
         # Strict fallback: city/postal area -> province/state -> rest of selected country.
         tiers = []
         if city_value or postal_value:
             local_text = " ".join(x for x in [city_value, province_value, postal_value] if x)
             local_label = city_value or postal_value
-            tiers.append(("local", local_text, f"Local area: {local_label}"))
+            tiers.append(("local", local_text, f"Search area: {local_label} (local stock not verified)"))
         if province_value:
             tiers.append(("province", " ".join(x for x in [province_value, country_key] if x), f"Province/state: {province_value}"))
         tiers.append(("country", country_key, f"Same country: {country_key}"))
@@ -1026,21 +1083,26 @@ def search_toys(
         for tier_name, location_text, badge in tiers:
             tier_sellers = []
             for seller, toy in matching_sellers:
-                if seller.country.strip().upper() != country_key:
+                seller_locations = [{"city":seller.city,"province":seller.province,"country":seller.country,"postal_code":seller.postal_code}] + locations_by_seller.get(seller.id, [])
+                if not any(norm_location(loc.get("country")) == norm_location(country_key) for loc in seller_locations):
                     continue
-                seller_city = (seller.city or "").strip().casefold()
-                seller_province = (seller.province or "").strip().casefold()
-                seller_postal = (seller.postal_code or "").strip().casefold().replace(" ", "")
-                shopper_postal = postal_value.casefold().replace(" ", "")
-                if tier_name == "local" and ((city_value and seller_city == city_value.casefold()) or
-                        (shopper_postal and seller_postal and seller_postal == shopper_postal)):
-                    tier_sellers.append(seller_listing(seller, toy))
-                elif tier_name == "province" and seller_province == province_value.casefold():
-                    tier_sellers.append(seller_listing(seller, toy))
+                shopper_postal = re.sub(r"\s+", "", postal_value).casefold()
+                local_match = any(
+                    (city_value and norm_location(loc.get("city")) == norm_location(city_value)) or
+                    (shopper_postal and re.sub(r"\s+", "", loc.get("postal_code") or "").casefold() == shopper_postal)
+                    for loc in seller_locations
+                )
+                province_match = any(province_value and norm_location(loc.get("province")) == norm_location(province_value) for loc in seller_locations)
+                if tier_name == "local" and local_match:
+                    matched = next((loc for loc in seller_locations if (city_value and norm_location(loc.get("city")) == norm_location(city_value)) or (shopper_postal and re.sub(r"\s+", "", loc.get("postal_code") or "").casefold() == shopper_postal)), seller_locations[0])
+                    tier_sellers.append(seller_listing(seller, toy, matched))
+                elif tier_name == "province" and province_match:
+                    matched = next((loc for loc in seller_locations if norm_location(loc.get("province")) == norm_location(province_value)), seller_locations[0])
+                    tier_sellers.append(seller_listing(seller, toy, matched))
                 elif tier_name == "country":
                     tier_sellers.append(seller_listing(seller, toy))
             tier_offers = tier_sellers
-            if not tier_offers and (SERPER_API_KEY or SERPAPI_KEY) and local_cfg:
+            if (SERPER_API_KEY or SERPAPI_KEY) and local_cfg:
                 tier_query = f"{base_query} {location_text}".strip()
                 found, error = search_market(country_key, local_cfg, tier_query, badge)
                 tier_offers.extend(found)
@@ -1050,9 +1112,9 @@ def search_toys(
                 local = tier_offers
                 local_scope = tier_name
                 break
-        available_countries = sorted(name for name in COUNTRY_SEARCH if name != country_key)
+        available_countries = sorted(name for name in COUNTRY_ISO if name != country_key)
 
-    note = "Local search falls back from city to province/state to the rest of the selected country. Retailer shipping and stock are not verified."
+    note = "Search-engine retailer results are influenced by the selected city/province/country; they are not verified local inventory. Retailer stock, shipping and postal-code availability are not verified. Registered sellers are matched using their saved store locations."
     if not SERPER_API_KEY and not SERPAPI_KEY:
         note = "Showing published registered-seller toy listings. Live retailer search is not configured yet; add SERPER_API_KEY to enable Serper Shopping offers."
     elif SERPER_API_KEY:
@@ -1061,7 +1123,7 @@ def search_toys(
         note += " Some requested searches were temporarily unavailable; please try again shortly."
     if not local and not international:
         note += " No matching priced listings were returned. Try a broader toy name."
-    return {
+    result = {
         "area_label": ", ".join(x for x in [city_value, province_value, postal_value, country_key] if x),
         "local_scope": local_scope,
         "local_offers": local,
@@ -1069,6 +1131,29 @@ def search_toys(
         "international_countries": available_countries,
         "note": note,
     }
+    _SEARCH_CACHE[cache_key] = (time.monotonic(), result)
+    if len(_SEARCH_CACHE) > 500:
+        for old_key in list(_SEARCH_CACHE)[:100]:
+            _SEARCH_CACHE.pop(old_key, None)
+    return result
+
+@app.get("/admin")
+def admin_page():
+    return FileResponse(os.path.join(APP_DIR, "index.html"), headers={"Cache-Control":"no-store"})
+
+@app.head("/")
+def homepage_head():
+    return Response(status_code=200, headers={"Cache-Control":"no-store"})
+
+@app.get("/api/admin/sellers")
+def admin_sellers(x_admin_key: Optional[str] = Header(default=None)):
+    require_admin(x_admin_key)
+    db = SessionLocal()
+    try:
+        rows = db.scalars(select(Seller).order_by(Seller.created_at.desc()).limit(500)).all()
+        return {"sellers":[{"id":x.id,"store_name":x.store_name,"email":x.email,"city":x.city,"country":x.country,"status":x.status,"created_at":x.created_at.isoformat() if x.created_at else None} for x in rows]}
+    finally:
+        db.close()
 
 @app.post("/api/admin/sellers/{seller_id}/status")
 def update_seller_status(seller_id: int, payload: SellerStatusUpdate, x_admin_key: Optional[str] = Header(default=None)):
@@ -1097,8 +1182,8 @@ def record_sale(payload: SaleRecord, x_admin_key: Optional[str] = Header(default
     db = SessionLocal()
     try:
         seller = db.get(Seller, payload.seller_id)
-        if not seller or seller.status != "approved":
-            raise HTTPException(404, "Approved seller not found.")
+        if not seller or seller.status not in {"active", "approved"}:
+            raise HTTPException(404, "Active seller not found.")
         gross_cad = money(payload.amount * payload.fx_rate_to_cad)
         commission_cad = money(gross_cad * COMMISSION_RATE)
         row = CommissionEntry(provider_reference=payload.provider_reference, seller_id=seller.id, entry_type="sale", original_amount=payload.amount, original_currency=payload.currency.upper(), fx_rate_to_cad=payload.fx_rate_to_cad, gross_cad=gross_cad, commission_cad=commission_cad)
