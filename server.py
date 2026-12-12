@@ -1,4 +1,4 @@
-import os, re, secrets, hashlib, logging, unicodedata, time
+import os, re, secrets, hashlib, hmac, logging, unicodedata, time
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, List
@@ -174,12 +174,34 @@ for table_name, column_name, sql_type in [
 ]:
     ensure_column(table_name, column_name, sql_type)
 
-app = FastAPI(title="Global AI Toy Finder API", version="2.1.0")
+app = FastAPI(title="Global AI Toy Finder API", version="2.2.0")
+
+ALLOWED_ORIGINS = [x.strip().rstrip("/") for x in os.getenv(
+    "ALLOWED_ORIGINS", "https://global-toy-ai.onrender.com"
+).split(",") if x.strip()]
+
+@app.middleware("http")
+async def seller_cookie_auth(request: Request, call_next):
+    # Cookie-only seller sessions: ignore legacy/client-supplied bearer tokens.
+    cookie_token = request.cookies.get("toy_seller_session")
+    headers = [(k, v) for k, v in request.scope.get("headers", []) if k.lower() != b"authorization"]
+    if cookie_token:
+        # SameSite cookies are an important layer, but state-changing requests
+        # also require an explicitly allowed Origin to mitigate CSRF.
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            origin = (request.headers.get("origin") or "").rstrip("/")
+            if origin not in ALLOWED_ORIGINS:
+                return Response(status_code=403, content="Request origin is not allowed.")
+        headers.append((b"authorization", f"Bearer {cookie_token}".encode("latin-1")))
+    request.scope["headers"] = headers
+    return await call_next(request)
+
 _SEARCH_HITS = {}
 _SEARCH_CACHE = {}
 _VIEW_HITS = {}
+_LOGIN_ATTEMPTS = {}
 logger = logging.getLogger("global_toy_finder.search")
-app.add_middleware(CORSMiddleware, allow_origins=[x.strip() for x in os.getenv("ALLOWED_ORIGINS", "https://global-toy-ai.onrender.com").split(",") if x.strip()], allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Content-Type", "X-Admin-Key", "Authorization"])
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Content-Type", "X-Admin-Key", "Authorization"])
 SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
 # Optional legacy fallback; Serper is the primary shopping provider.
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
@@ -362,6 +384,23 @@ def seller_plan_info(db, seller):
 def money(v):
     return Decimal(v).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
+def check_login_rate_limit(request: Request, email: str):
+    peer = request.client.host if request.client else "unknown"
+    key = hashlib.sha256(f"{peer}:{email.casefold()}".encode("utf-8")).hexdigest()
+    now = time.monotonic()
+    attempts = [stamp for stamp in _LOGIN_ATTEMPTS.get(key, []) if now - stamp < 900]
+    if len(attempts) >= 8:
+        raise HTTPException(429, "Too many sign-in attempts. Wait 15 minutes before trying again.")
+    _LOGIN_ATTEMPTS[key] = attempts
+    return key
+
+def record_login_failure(key: str):
+    attempts = _LOGIN_ATTEMPTS.setdefault(key, [])
+    attempts.append(time.monotonic())
+
+def clear_login_failures(key: str):
+    _LOGIN_ATTEMPTS.pop(key, None)
+
 def require_admin(key):
     if not ADMIN_API_KEY or not secrets.compare_digest(key or "", ADMIN_API_KEY):
         raise HTTPException(401, "Admin authentication failed.")
@@ -385,11 +424,18 @@ def verify_password(password: str, stored: str) -> bool:
     except (ValueError, TypeError):
         return False
 
+def set_seller_cookie(response: Response, raw_token: str):
+    secure_cookie = os.getenv("COOKIE_SECURE", "true").strip().lower() not in {"0", "false", "no"}
+    response.set_cookie(
+        key="toy_seller_session", value=raw_token, httponly=True, secure=secure_cookie,
+        samesite="strict", max_age=12 * 60 * 60, path="/"
+    )
+
 def create_seller_session(db, seller_id: int, actor_type="owner", staff_id=None, role="owner"):
     raw_token = secrets.token_urlsafe(48)
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     db.add(SellerSession(seller_id=seller_id, actor_type=actor_type, staff_id=staff_id, role=role, token_hash=token_hash,
-        expires_at=datetime.now(timezone.utc) + timedelta(days=30)))
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=12)))
     return raw_token
 
 def require_seller(authorization: Optional[str], db):
@@ -423,13 +469,20 @@ def require_role(session, allowed):
         raise HTTPException(403, "Your staff role does not have permission to perform this action.")
 
 def seller_public(seller):
-    return {"id": seller.id, "store_name": seller.store_name, "owner_name": seller.owner_name,
-        "email": seller.email, "country": seller.country, "province": seller.province or "",
-        "city": seller.city, "store_address": seller.store_address or "",
-        "postal_code": seller.postal_code or "", "store_url": seller.store_url or "",
+    # Safe fields only: never expose owner email, full street address or postal code.
+    return {"id": seller.id, "store_name": seller.store_name,
+        "country": seller.country, "province": seller.province or "", "city": seller.city,
+        "store_url": seller.store_url or "",
         "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
         "status": seller.status, "plan_code": seller.plan_code or "standard",
         "plan_name": PLAN_CATALOG.get(seller.plan_code or "standard", PLAN_CATALOG["standard"])["name"]}
+
+def seller_private(seller):
+    # Authenticated seller dashboard/profile response; never use for public search.
+    data = seller_public(seller)
+    data.update({"owner_name": seller.owner_name, "email": seller.email,
+                 "store_address": seller.store_address or "", "postal_code": seller.postal_code or ""})
+    return data
 
 @app.get("/seller-registration")
 @app.get("/seller-dashboard")
@@ -462,7 +515,7 @@ def homepage():
     return FileResponse(os.path.join(APP_DIR, "index.html"), headers={"Cache-Control":"no-store"})
 
 @app.post("/api/register-seller")
-def register_seller(payload: SellerRegistration):
+def register_seller(payload: SellerRegistration, response: Response):
     if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", payload.email):
         raise HTTPException(422, "Enter a valid email address.")
     if payload.store_url and not valid_store_url(payload.store_url):
@@ -483,25 +536,29 @@ def register_seller(payload: SellerRegistration):
         db.add(seller); db.flush()
         token = create_seller_session(db, seller.id)
         db.commit(); db.refresh(seller)
+        set_seller_cookie(response, token)
         return {"status":"active", "message":"Your seller account is ready. Your dashboard is opening now. Permitted toy listings publish automatically.",
-                "seller_id":seller.id, "access_token":token, "seller":seller_public(seller)}
+                "seller_id":seller.id, "seller":seller_private(seller)}
     except IntegrityError:
         db.rollback(); raise HTTPException(409, "A seller account with this email already exists. Please sign in instead.")
     finally:
         db.close()
 
 @app.post("/api/seller/login")
-def seller_login(payload: SellerLogin):
+def seller_login(payload: SellerLogin, response: Response, request: Request):
     db = SessionLocal()
     try:
         email = payload.email.lower().strip()
+        login_key = check_login_rate_limit(request, email)
         seller = db.scalar(select(Seller).where(Seller.email == email))
         if seller and seller.password_hash and verify_password(payload.password, seller.password_hash):
             if seller.status not in {"active", "approved"}:
                 raise HTTPException(403, "This seller account is not active.")
             token = create_seller_session(db, seller.id)
             db.commit()
-            return {"access_token":token, "seller":seller_public(seller), "actor":{"type":"owner","role":"owner"}}
+            clear_login_failures(login_key)
+            set_seller_cookie(response, token)
+            return {"seller":seller_private(seller), "actor":{"type":"owner","role":"owner"}}
         staff = db.scalar(select(SellerStaff).where(SellerStaff.email == email, SellerStaff.active == True))
         if staff and verify_password(payload.password, staff.password_hash):
             seller = db.get(Seller, staff.seller_id)
@@ -509,7 +566,10 @@ def seller_login(payload: SellerLogin):
                 raise HTTPException(403, "This store account is not active.")
             token = create_seller_session(db, seller.id, "staff", staff.id, staff.role)
             db.commit()
-            return {"access_token":token, "seller":seller_public(seller), "actor":{"type":"staff","name":staff.name,"role":staff.role}}
+            clear_login_failures(login_key)
+            set_seller_cookie(response, token)
+            return {"seller":seller_private(seller), "actor":{"type":"staff","name":staff.name,"role":staff.role}}
+        record_login_failure(login_key)
         raise HTTPException(401, "Email or password is incorrect. Existing accounts created before seller login was added may need account migration.")
     finally:
         db.close()
@@ -539,7 +599,7 @@ def get_seller_profile(authorization: Optional[str] = Header(default=None)):
     db = SessionLocal()
     try:
         seller, _ = require_seller(authorization, db)
-        return {"seller":seller_public(seller)}
+        return {"seller":seller_private(seller)}
     finally:
         db.close()
 
@@ -554,7 +614,7 @@ def update_seller_profile(payload: SellerProfileUpdate, authorization: Optional[
         for field in ["store_name","owner_name","country","province","city","store_address","postal_code","store_url"]:
             setattr(seller, field, getattr(payload, field).strip().title() if field == "country" else getattr(payload, field).strip())
         db.commit(); db.refresh(seller)
-        return {"seller":seller_public(seller), "message":"Seller profile updated."}
+        return {"seller":seller_private(seller), "message":"Seller profile updated."}
     finally:
         db.close()
 
@@ -569,16 +629,17 @@ def update_seller_fulfilment(payload: SellerFulfilmentUpdate, authorization: Opt
         seller.delivery_available = payload.delivery_available
         seller.in_store_pickup = payload.in_store_pickup
         db.commit(); db.refresh(seller)
-        return {"seller": seller_public(seller), "message": "Delivery and in-store purchase options updated."}
+        return {"seller": seller_private(seller), "message": "Delivery and in-store purchase options updated."}
     finally:
         db.close()
 
 @app.post("/api/seller/logout")
-def seller_logout(authorization: Optional[str] = Header(default=None)):
+def seller_logout(response: Response, authorization: Optional[str] = Header(default=None)):
     db = SessionLocal()
     try:
         _, session = require_seller(authorization, db)
         db.delete(session); db.commit()
+        response.delete_cookie("toy_seller_session", path="/", httponly=True, secure=os.getenv("COOKIE_SECURE", "true").strip().lower() not in {"0", "false", "no"}, samesite="strict")
         return {"message":"Signed out."}
     finally:
         db.close()
@@ -625,7 +686,7 @@ def get_seller_analytics(authorization: Optional[str] = Header(default=None), da
 @app.post("/api/listings/{toy_id}/view")
 def record_listing_view(toy_id: int, request: Request):
     now_mono = time.monotonic()
-    client_key = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "unknown"))
+    client_key = (request.client.host if request.client else "unknown")
     recent = [stamp for stamp in _VIEW_HITS.get(client_key, []) if now_mono - stamp < 60]
     if len(recent) >= 40:
         raise HTTPException(429, "Too many product-link clicks. Please try again later.")
@@ -638,10 +699,10 @@ def record_listing_view(toy_id: int, request: Request):
         db.add(ListingView(toy_id=toy.id, seller_id=toy.seller_id))
         # Hash the client address with a daily salt; never store the raw address.
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        visitor_source = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "anonymous"))
+        visitor_source = ((request.headers.get("x-forwarded-for", "").split(",")[0].strip() if os.getenv("TRUST_PROXY_HEADERS", "false").lower() == "true" else "") or (request.client.host if request.client else ""))
         visitor_secret = os.getenv("VISITOR_HASH_SECRET", "").strip()
         if visitor_secret:
-            visitor_hash = hashlib.sha256((day + visitor_source + visitor_secret).encode()).hexdigest()
+            visitor_hash = hmac.new(visitor_secret.encode("utf-8"), f"{day}:{visitor_source}".encode("utf-8"), hashlib.sha256).hexdigest()
             existing = db.scalar(select(VisitorEvent).where(VisitorEvent.seller_id == toy.seller_id, VisitorEvent.toy_id == toy.id, VisitorEvent.visitor_hash == visitor_hash, VisitorEvent.viewed_at >= datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)))
             if not existing:
                 db.add(VisitorEvent(seller_id=toy.seller_id, toy_id=toy.id, visitor_hash=visitor_hash))
@@ -827,15 +888,20 @@ def remove_seller_staff(staff_id:int, authorization: Optional[str] = Header(defa
     finally: db.close()
 
 @app.post("/api/staff/login")
-def staff_login(payload: StaffLogin):
+def staff_login(payload: StaffLogin, response: Response, request: Request):
     db=SessionLocal()
     try:
+        login_key=check_login_rate_limit(request, payload.email.lower().strip())
         staff=db.scalar(select(SellerStaff).where(SellerStaff.email==payload.email.lower().strip(),SellerStaff.active==True))
-        if not staff or not verify_password(payload.password,staff.password_hash): raise HTTPException(401,"Email or password is incorrect.")
+        if not staff or not verify_password(payload.password,staff.password_hash):
+            record_login_failure(login_key)
+            raise HTTPException(401,"Email or password is incorrect.")
         seller=db.get(Seller,staff.seller_id)
         if not seller or seller.status not in {"active","approved"}: raise HTTPException(403,"Store account is not active.")
         token=create_seller_session(db,seller.id,"staff",staff.id,staff.role); db.commit()
-        return {"access_token":token,"seller":seller_public(seller),"staff":{"name":staff.name,"role":staff.role}}
+        clear_login_failures(login_key)
+        set_seller_cookie(response, token)
+        return {"seller":seller_private(seller),"staff":{"name":staff.name,"role":staff.role}}
     finally: db.close()
 
 @app.get("/api/seller/promotions")
@@ -906,7 +972,7 @@ def search_toys(
     age: str = "All", metal: str = "All", international_country: str = "",
 ):
     now_mono = __import__("time").monotonic()
-    client_key = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "unknown"))
+    client_key = (request.client.host if request.client else "unknown")
     recent = [stamp for stamp in _SEARCH_HITS.get(client_key, []) if now_mono - stamp < 60]
     if len(recent) >= 20:
         raise HTTPException(429, "Too many searches. Please wait one minute and try again.")
