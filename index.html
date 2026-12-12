@@ -364,25 +364,29 @@
   .field-help { color:#826B5B; }
 
 
-  .subscription-intro { padding:clamp(22px,4vw,38px); margin-bottom:20px; text-align:center; background:linear-gradient(135deg,#fff 0%,#F5F0E8 100%); }
-  .subscription-intro h2 { color:#4A2D20; font-size:clamp(25px,3vw,36px); margin:6px 0 10px; }
-  .subscription-intro p { color:#624633; max-width:760px; margin:8px auto; }
-  .subscription-eyebrow,.subscription-label { color:#A87952; font-weight:800; letter-spacing:.09em; text-transform:uppercase; font-size:12px; }
-  .subscription-zero { font-weight:800; color:#6B422D !important; }
-  .subscription-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; align-items:stretch; }
-  .subscription-card { background:#fff; border:1px solid #E4D7CB; border-radius:18px; padding:22px 20px; box-shadow:0 12px 30px rgba(74,45,32,.08); display:flex; flex-direction:column; color:#4A2D20; }
-  .subscription-card h3 { font-size:23px; margin:5px 0 10px; color:#4A2D20; }
-  .subscription-featured { border:2px solid #A87952; box-shadow:0 14px 34px rgba(107,66,45,.16); }
-  .subscription-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; margin:4px 0 12px; }
-  .subscription-price strong { font-size:clamp(27px,3vw,35px); color:#6B422D; }
-  .subscription-price span { font-size:13px; color:#795D49; }
-  .listing-limit { background:#F5F0E8; color:#4A2D20; border-radius:10px; padding:10px 12px; font-weight:800; margin:0 0 15px; }
-  .subscription-card ul { padding-left:19px; display:grid; gap:10px; line-height:1.45; }
-  .subscription-card li::marker { color:#A87952; }
-  .subscription-card em { color:#8A6B54; font-size:12px; }
-  .subscription-note { margin-top:18px; padding:17px 20px; color:#624633; background:#FBF8F4; }
-  @media(max-width:1000px) { .subscription-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media(max-width:560px) { .subscription-grid { grid-template-columns:1fr; } }
+  /* Subscription page: fully scoped layout to avoid clashes with the rest of the site */
+  #subscriptionPage { width:100%; max-width:1440px; margin:0 auto; padding:8px clamp(12px,2vw,24px) 36px; box-sizing:border-box; }
+  #subscriptionPage > .btn-back { margin:0 0 18px; }
+  #subscriptionPage .subscription-intro { width:100%; box-sizing:border-box; padding:clamp(22px,3.5vw,40px); margin:0 0 22px; text-align:center; border:1px solid #E4D7CB; border-radius:20px; background:linear-gradient(135deg,#fff 0%,#F5F0E8 100%); }
+  #subscriptionPage .subscription-intro h2 { color:#4A2D20; font-size:clamp(25px,3vw,36px); line-height:1.2; margin:7px 0 12px; }
+  #subscriptionPage .subscription-intro p { color:#624633; max-width:760px; margin:9px auto; line-height:1.55; }
+  #subscriptionPage .subscription-eyebrow,#subscriptionPage .subscription-label { color:#A87952; font-weight:800; letter-spacing:.08em; text-transform:uppercase; font-size:11px; line-height:1.4; }
+  #subscriptionPage .subscription-zero { font-weight:800; color:#6B422D !important; }
+  #subscriptionPage .subscription-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; align-items:stretch; width:100%; }
+  #subscriptionPage .subscription-card { box-sizing:border-box; min-width:0; width:100%; background:#fff; border:1px solid #E4D7CB; border-radius:18px; padding:23px 21px; box-shadow:0 8px 24px rgba(74,45,32,.07); display:flex; flex-direction:column; color:#4A2D20; overflow-wrap:anywhere; }
+  #subscriptionPage .subscription-card h3 { font-size:24px; line-height:1.2; margin:7px 0 11px; color:#4A2D20; }
+  #subscriptionPage .subscription-featured { border:2px solid #A87952; box-shadow:0 10px 28px rgba(107,66,45,.13); }
+  #subscriptionPage .subscription-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; margin:3px 0 14px; }
+  #subscriptionPage .subscription-price strong { font-size:clamp(27px,2.5vw,35px); line-height:1.1; color:#6B422D; white-space:nowrap; }
+  #subscriptionPage .subscription-price span { font-size:13px; color:#795D49; }
+  #subscriptionPage .listing-limit { background:#F5F0E8; color:#4A2D20; border-radius:10px; padding:11px 12px; font-weight:800; line-height:1.35; margin:0 0 15px; }
+  #subscriptionPage .subscription-card ul { padding-left:19px; margin:0; display:grid; gap:11px; line-height:1.5; }
+  #subscriptionPage .subscription-card li { padding-left:1px; }
+  #subscriptionPage .subscription-card li::marker { color:#A87952; }
+  #subscriptionPage .subscription-card em { color:#8A6B54; font-size:12px; }
+  #subscriptionPage .subscription-note { box-sizing:border-box; margin-top:20px; padding:17px 20px; color:#624633; background:#FBF8F4; border:1px solid #E4D7CB; border-radius:14px; line-height:1.55; }
+  @media(max-width:1100px) { #subscriptionPage .subscription-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:620px) { #subscriptionPage { padding-left:10px; padding-right:10px; } #subscriptionPage .subscription-grid { grid-template-columns:1fr; gap:13px; } #subscriptionPage .subscription-card { padding:21px 19px; } #subscriptionPage .subscription-intro { padding:22px 17px; } }
 
 </style>
     <meta name="twitter:card" content="summary">
@@ -393,7 +397,6 @@
   <div class="nav-actions">
     <button type="button" class="btn-seller-reg" onclick="showPage('sellerPage', '/seller-registration')">Seller Portal</button>
     <a href="/about" class="btn-menu" style="text-decoration:none;display:inline-flex;align-items:center;" onclick="navigatePage(event, 'aboutPage', '/about')">About Us</a>
-    <button type="button" class="btn-menu" onclick="openAdminPanel()">Admin</button>
     <div class="menu-wrap">
       <button type="button" class="btn-menu" onclick="toggleMenu()">Menu &#9662;</button>
       <div class="dropdown-content" id="menuDropdown">
@@ -550,7 +553,7 @@
       </div>
       <div class="panel-card" style="box-shadow:none;margin-top:18px;">
         <h3>Seller Subscription</h3>
-        <p>Subscription plans, features and prices will be announced later.</p>
+        <p>Seller plans start at $4.99 CAD/month, with 0% sales commission. <a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">Compare plans</a>.</p>
       </div>
     </div>
   </div>
@@ -578,6 +581,7 @@
             <div class="dashboard-stat"><strong id="dashTotalToys">0</strong>Total toys</div>
             <div class="dashboard-stat"><strong id="dashPublishedToys">0</strong>Published</div>
             <div class="dashboard-stat"><strong id="dashOutOfStock">0</strong>Out of stock</div>
+            <div class="dashboard-stat"><strong id="dashListingViews">0</strong>Product link views</div>
           </div>
           <p id="dashWelcome">Your approved toy catalogue is connected to the main search.</p>
           <button type="button" class="btn-search" onclick="openNewToyForm()">+ Add a Toy</button>
@@ -643,7 +647,7 @@
           <p id="sellerAccountEmail"></p><button type="button" class="btn-back" onclick="logoutSeller()">Sign Out</button>
         </section>
         <section id="dashSubscription" class="panel-card seller-dash-section">
-          <h2>Subscription</h2><p>Subscription plans, features and pricing will be announced later. No subscription fee is being collected through this prototype.</p>
+          <h2>Subscription</h2><p id="sellerPlanSummary">Loading your plan…</p><p>Proposed prices are shown in CAD. Billing is not connected, and no payment is being collected.</p><div id="sellerPlanUsage" class="dashboard-stat"></div><p><a href="/subscription" onclick="navigatePage(event, 'subscriptionPage', '/subscription')">View all plans</a></p>
         </section>
       </div>
     </div>
@@ -668,31 +672,31 @@
     </section>
     <div class="subscription-grid">
       <article class="subscription-card">
-        <div class="subscription-label">Small sellers</div><h3>Minimum</h3>
+        <div class="subscription-label">For small toy sellers</div><h3>Standard</h3>
         <div class="subscription-price"><strong>$4.99</strong><span>/ month CAD</span></div>
         <p class="listing-limit">10 active toy listings</p>
         <ul><li>Seller profile and store page</li><li>Add, edit and remove toys</li><li>Delivery and in-store purchase option</li></ul>
       </article>
       <article class="subscription-card subscription-featured">
-        <div class="subscription-label">Recommended</div><h3>Standard</h3>
+        <div class="subscription-label">For growing stores</div><h3>Advance</h3>
         <div class="subscription-price"><strong>$12.99</strong><span>/ month CAD</span></div>
         <p class="listing-limit">50 active toy listings</p>
-        <ul><li>Everything in Minimum</li><li>More room for growing toy businesses</li><li>Basic listing performance summary <em>(once developed)</em></li></ul>
+        <ul><li>Everything in Standard</li><li>More room for growing toy businesses</li><li>Basic product listing view counts</li></ul>
       </article>
       <article class="subscription-card">
-        <div class="subscription-label">Large stores</div><h3>Maximum</h3>
+        <div class="subscription-label">For established stores</div><h3>Advance Pro</h3>
         <div class="subscription-price"><strong>$24.99</strong><span>/ month CAD</span></div>
         <p class="listing-limit">250 active toy listings</p>
-        <ul><li>Everything in Standard</li><li>Advanced visitor and product-view reports <em>(once developed)</em></li><li>Promotional listing options <em>(once developed)</em></li></ul>
+        <ul><li>Everything in Advance</li><li>Advanced visitor and product-view reports <em>(not enabled in this prototype)</em></li><li>Promotional listing options <em>(not enabled in this prototype)</em></li></ul>
       </article>
       <article class="subscription-card">
-        <div class="subscription-label">For large sellers</div><h3>Unlimited</h3>
+        <div class="subscription-label">For high-volume sellers</div><h3>Pro</h3>
         <div class="subscription-price"><strong>$49.99</strong><span>/ month CAD</span></div>
         <p class="listing-limit">Unlimited active toy listings</p>
-        <ul><li>Everything in Maximum</li><li>Multiple store locations <em>(once developed)</em></li><li>Multiple staff accounts <em>(once developed)</em></li><li>Priority support and promotional campaigns <em>(once developed)</em></li></ul>
+        <ul><li>Everything in Advance Pro</li><li>Multiple store locations <em>(not enabled in this prototype)</em></li><li>Multiple staff accounts <em>(not enabled in this prototype)</em></li><li>Priority support and promotional campaigns <em>(not enabled in this prototype)</em></li></ul>
       </article>
     </div>
-    <div class="subscription-note panel-card"><strong>Important:</strong> These are proposed introductory prices, not active charges. Subscription checkout, automatic renewals and paid plan limits are not enabled yet. Features marked “once developed” are planned and are not currently available.</div>
+    <div class="subscription-note panel-card"><strong>Billing notice:</strong> Prices are proposed introductory monthly prices in CAD. Checkout and automatic renewals are not connected, so no subscription payment is currently collected. The Standard plan listing cap and basic product-link view counts are active in this prototype. Advanced reports, promotions, multiple locations, staff accounts and priority support still need implementation. Higher-tier activation awaits secure billing integration.</div>
   </div>
 
   <div id="aboutPage" class="page-section">
@@ -731,7 +735,7 @@
       <h3>2. Seller Listings and Prohibited Products</h3>
       <p>Sellers may list children's toys only. Adult products, weapons, tobacco, vaping products, drugs and unrelated non-toy goods are prohibited. Listings are checked automatically, and Global AI Toy Finder may remove listings or suspend accounts that breach these rules.</p>
       <h3>3. Seller Subscription</h3>
-      <p>Seller subscription plans, features, and pricing will be announced separately.</p>
+      <p>Seller plans are listed in CAD. The platform charges 0% sales commission; subscription billing is not active until payment checkout is connected.</p>
       <h3>4. Age &amp; Safety Compliance</h3>
       <p>Buyers should always verify manufacturer age labels and choking hazard warnings on the seller's packaging before giving any toy to young children.</p>
     </div>
@@ -1283,6 +1287,16 @@ async function loadSellerDashboard() {
   document.getElementById("sellerDelivery").checked=!!currentSeller.delivery_available;
   document.getElementById("sellerPickup").checked=!!currentSeller.in_store_pickup;
   renderSellerListings();
+  try {
+    const analytics=await sellerApi("/api/seller/analytics");
+    document.getElementById("dashListingViews").textContent=analytics.total_views||0;
+  } catch(e) { document.getElementById("dashListingViews").textContent="—"; }
+  try {
+    const sub=await sellerApi("/api/seller/subscription");
+    const plan=sub.subscription;
+    document.getElementById("sellerPlanSummary").textContent=plan.plan_name+" plan · $"+plan.price_cad_per_month+" CAD/month · Billing not connected";
+    document.getElementById("sellerPlanUsage").textContent=plan.active_listings+" / "+(plan.active_listing_limit===null?"Unlimited":plan.active_listing_limit)+" active toy listings";
+  } catch(e) { document.getElementById("sellerPlanSummary").textContent="Plan information is temporarily unavailable."; }
 }
 
 function showSellerSection(section) {
@@ -1500,6 +1514,7 @@ function renderOfferCards(offers, container, selectedAge, selectedMetal) {
       btn.textContent = "Retailer link unavailable";
       btn.style.opacity = "0.6";
     }
+    if (isSeller && item.listing_id) { btn.addEventListener("click", function(){ fetch("/api/listings/"+encodeURIComponent(item.listing_id)+"/view", {method:"POST", keepalive:true}).catch(()=>{}); }); }
     footer.appendChild(btn);
     body.appendChild(footer);
     card.appendChild(body);
