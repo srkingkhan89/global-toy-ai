@@ -873,10 +873,16 @@ function initCountries() {
   const cSel = document.getElementById("countrySel");
   const regCSel = document.getElementById("regCountry");
   cSel.innerHTML = ""; regCSel.innerHTML = "";
-  const countryNames = Array.from(new Set(globalCountryNames.concat(Object.keys(worldData), ["CHINA"]))).filter(name=>!["DAMMAM","SCOTLAND"].includes(name)).sort((a,b)=>a.localeCompare(b));
+  // Use one short, complete display name for Iran; omit the duplicate ISO-style alias.
+  const countryNames = Array.from(new Set(globalCountryNames.concat(Object.keys(worldData), ["CHINA"])))
+    .filter(name=>!["DAMMAM","SCOTLAND","IRAN, ISLAMIC REPUBLIC OF"].includes(name))
+    .sort((a,b)=>a.localeCompare(b));
   countryNames.forEach(country => {
     [cSel, regCSel].forEach(sel => {
-      const opt=document.createElement("option"); opt.value=country; opt.textContent=country; sel.appendChild(opt);
+      const opt=document.createElement("option");
+      opt.value=country;
+      opt.textContent=country === "IRAN" ? "IRAN" : country;
+      sel.appendChild(opt);
     });
   });
   cSel.value = "CANADA"; regCSel.value = "CANADA";
@@ -888,7 +894,13 @@ function setSelectOptions(select, values, placeholder) {
   select.innerHTML = "";
   const first = document.createElement("option"); first.value=""; first.textContent=placeholder; select.appendChild(first);
   const unique = new Map();
-  values.filter(Boolean).forEach(raw => { const value=String(raw).normalize("NFKC").replace(/\s+/g," ").trim(); const key=value.toLocaleLowerCase(); if(value && !unique.has(key)) unique.set(key,value); });
+  values.filter(Boolean).forEach(raw => {
+    // Strip stray tilde-like marks from the edges of names, normalize spacing,
+    // and collapse case-insensitive duplicates without merging different cities.
+    const value=String(raw).normalize("NFKC").replace(/[~〜～˜∼﹏]/g, (m, offset, whole) => (offset===0 || offset===whole.length-1) ? "" : m).replace(/\s+/g," ").trim();
+    const key=value.toLocaleLowerCase();
+    if(value && !unique.has(key)) unique.set(key,value);
+  });
   [...unique.values()].sort((a,b)=>a.localeCompare(b)).forEach(value => {
     const option=document.createElement("option"); option.value=value; option.textContent=value; select.appendChild(option);
   });
