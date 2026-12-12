@@ -42,6 +42,8 @@ class Seller(Base):
     in_store_pickup = Column(Boolean, nullable=False, default=False)
     agreed_5pct = Column(Boolean, nullable=False, default=False)
     status = Column(String(24), nullable=False, default="active")
+    plan_code = Column(String(24), nullable=False, default="standard")
+    subscription_status = Column(String(24), nullable=False, default="not_billed")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 class SellerToy(Base):
@@ -67,6 +69,13 @@ class SellerSession(Base):
     token_hash = Column(String(64), nullable=False, unique=True, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class ListingView(Base):
+    __tablename__ = "listing_views"
+    id = Column(Integer, primary_key=True)
+    toy_id = Column(Integer, nullable=False, index=True)
+    seller_id = Column(Integer, nullable=False, index=True)
+    viewed_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
 
 class CommissionEntry(Base):
     __tablename__ = "commission_ledger"
@@ -100,6 +109,8 @@ for table_name, column_name, sql_type in [
     ("seller_toys", "description", "TEXT"),
     ("seller_toys", "age_range", "VARCHAR(24) NOT NULL DEFAULT 'All ages'"),
     ("seller_toys", "quantity", "INTEGER NOT NULL DEFAULT 1"),
+    ("sellers", "plan_code", "VARCHAR(24) NOT NULL DEFAULT 'standard'"),
+    ("sellers", "subscription_status", "VARCHAR(24) NOT NULL DEFAULT 'not_billed'"),
 ]:
     ensure_column(table_name, column_name, sql_type)
 
@@ -110,7 +121,13 @@ SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
 # Optional legacy fallback; Serper is the primary shopping provider.
 SERPAPI_KEY = os.getenv("SERPAPI_KEY", "")
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
-COMMISSION_RATE = Decimal("0.05")
+COMMISSION_RATE = Decimal("0.00")
+PLAN_CATALOG = {
+    "standard": {"name": "Standard", "price_cad": "4.99", "active_listing_limit": 10},
+    "advance": {"name": "Advance", "price_cad": "12.99", "active_listing_limit": 50},
+    "advance_pro": {"name": "Advance Pro", "price_cad": "24.99", "active_listing_limit": 250},
+    "pro": {"name": "Pro", "price_cad": "49.99", "active_listing_limit": None},
+}
 
 COUNTRY_ISO = {"AFGHANISTAN": "af", "ALBANIA": "al", "ALGERIA": "dz", "AMERICAN SAMOA": "as", "ANDORRA": "ad", "ANGOLA": "ao", "ANGUILLA": "ai", "ANTARCTICA": "aq", "ANTIGUA AND BARBUDA": "ag", "ARGENTINA": "ar", "ARMENIA": "am", "ARUBA": "aw", "AUSTRALIA": "au", "AUSTRIA": "at", "AZERBAIJAN": "az", "BAHAMAS": "bs", "BAHRAIN": "bh", "BANGLADESH": "bd", "BARBADOS": "bb", "BELARUS": "by", "BELGIUM": "be", "BELIZE": "bz", "BENIN": "bj", "BERMUDA": "bm", "BHUTAN": "bt", "BOLIVIA": "bo", "BOLIVIA, PLURINATIONAL STATE OF": "bo", "BONAIRE, SINT EUSTATIUS AND SABA": "bq", "BOSNIA AND HERZEGOVINA": "ba", "BOTSWANA": "bw", "BOUVET ISLAND": "bv", "BRAZIL": "br", "BRITISH INDIAN OCEAN TERRITORY": "io", "BRUNEI": "bn", "BRUNEI DARUSSALAM": "bn", "BULGARIA": "bg", "BURKINA FASO": "bf", "BURUNDI": "bi", "CABO VERDE": "cv", "CAMBODIA": "kh", "CAMEROON": "cm", "CANADA": "ca", "CAPE VERDE": "cv", "CAYMAN ISLANDS": "ky", "CENTRAL AFRICAN REPUBLIC": "cf", "CHAD": "td", "CHILE": "cl", "CHINA": "cn", "CHRISTMAS ISLAND": "cx", "COCOS (KEELING) ISLANDS": "cc", "COLOMBIA": "co", "COMOROS": "km", "CONGO": "cg", "CONGO, THE DEMOCRATIC REPUBLIC OF THE": "cd", "COOK ISLANDS": "ck", "COSTA RICA": "cr", "CROATIA": "hr", "CUBA": "cu", "CURAÇAO": "cw", "CYPRUS": "cy", "CZECH REPUBLIC": "cz", "CZECHIA": "cz", "CÔTE D'IVOIRE": "ci", "DENMARK": "dk", "DJIBOUTI": "dj", "DOMINICA": "dm", "DOMINICAN REPUBLIC": "do", "ECUADOR": "ec", "EGYPT": "eg", "EL SALVADOR": "sv", "EQUATORIAL GUINEA": "gq", "ERITREA": "er", "ESTONIA": "ee", "ESWATINI": "sz", "ETHIOPIA": "et", "FALKLAND ISLANDS (MALVINAS)": "fk", "FAROE ISLANDS": "fo", "FIJI": "fj", "FINLAND": "fi", "FRANCE": "fr", "FRENCH GUIANA": "gf", "FRENCH POLYNESIA": "pf", "FRENCH SOUTHERN TERRITORIES": "tf", "GABON": "ga", "GAMBIA": "gm", "GEORGIA": "ge", "GERMANY": "de", "GHANA": "gh", "GIBRALTAR": "gi", "GREECE": "gr", "GREENLAND": "gl", "GRENADA": "gd", "GUADELOUPE": "gp", "GUAM": "gu", "GUATEMALA": "gt", "GUERNSEY": "gg", "GUINEA": "gn", "GUINEA-BISSAU": "gw", "GUYANA": "gy", "HAITI": "ht", "HEARD ISLAND AND MCDONALD ISLANDS": "hm", "HOLY SEE (VATICAN CITY STATE)": "va", "HONDURAS": "hn", "HONG KONG": "hk", "HUNGARY": "hu", "ICELAND": "is", "INDIA": "in", "INDONESIA": "id", "IRAN": "ir", "IRAN, ISLAMIC REPUBLIC OF": "ir", "IRAQ": "iq", "IRELAND": "ie", "ISLE OF MAN": "im", "ISRAEL": "il", "ITALY": "it", "IVORY COAST": "ci", "JAMAICA": "jm", "JAPAN": "jp", "JERSEY": "je", "JORDAN": "jo", "KAZAKHSTAN": "kz", "KENYA": "ke", "KIRIBATI": "ki", "KOREA, DEMOCRATIC PEOPLE'S REPUBLIC OF": "kp", "KOREA, REPUBLIC OF": "kr", "KUWAIT": "kw", "KYRGYZSTAN": "kg", "LAO PEOPLE'S DEMOCRATIC REPUBLIC": "la", "LAOS": "la", "LATVIA": "lv", "LEBANON": "lb", "LESOTHO": "ls", "LIBERIA": "lr", "LIBYA": "ly", "LIECHTENSTEIN": "li", "LITHUANIA": "lt", "LUXEMBOURG": "lu", "MACAO": "mo", "MACEDONIA": "mk", "MADAGASCAR": "mg", "MALAWI": "mw", "MALAYSIA": "my", "MALDIVES": "mv", "MALI": "ml", "MALTA": "mt", "MARSHALL ISLANDS": "mh", "MARTINIQUE": "mq", "MAURITANIA": "mr", "MAURITIUS": "mu", "MAYOTTE": "yt", "MEXICO": "mx", "MICRONESIA, FEDERATED STATES OF": "fm", "MOLDOVA": "md", "MOLDOVA, REPUBLIC OF": "md", "MONACO": "mc", "MONGOLIA": "mn", "MONTENEGRO": "me", "MONTSERRAT": "ms", "MOROCCO": "ma", "MOZAMBIQUE": "mz", "MYANMAR": "mm", "NAMIBIA": "na", "NAURU": "nr", "NEPAL": "np", "NETHERLANDS": "nl", "NEW CALEDONIA": "nc", "NEW ZEALAND": "nz", "NICARAGUA": "ni", "NIGER": "ne", "NIGERIA": "ng", "NIUE": "nu", "NORFOLK ISLAND": "nf", "NORTH KOREA": "kp", "NORTH MACEDONIA": "mk", "NORTHERN MARIANA ISLANDS": "mp", "NORWAY": "no", "OMAN": "om", "PAKISTAN": "pk", "PALAU": "pw", "PALESTINE, STATE OF": "ps", "PANAMA": "pa", "PAPUA NEW GUINEA": "pg", "PARAGUAY": "py", "PERU": "pe", "PHILIPPINES": "ph", "PITCAIRN": "pn", "POLAND": "pl", "PORTUGAL": "pt", "PUERTO RICO": "pr", "QATAR": "qa", "ROMANIA": "ro", "RUSSIA": "ru", "RUSSIAN FEDERATION": "ru", "RWANDA": "rw", "RÉUNION": "re", "SAINT BARTHÉLEMY": "bl", "SAINT HELENA, ASCENSION AND TRISTAN DA CUNHA": "sh", "SAINT KITTS AND NEVIS": "kn", "SAINT LUCIA": "lc", "SAINT MARTIN (FRENCH PART)": "mf", "SAINT PIERRE AND MIQUELON": "pm", "SAINT VINCENT AND THE GRENADINES": "vc", "SAMOA": "ws", "SAN MARINO": "sm", "SAO TOME AND PRINCIPE": "st", "SAUDI ARABIA": "sa", "SENEGAL": "sn", "SERBIA": "rs", "SEYCHELLES": "sc", "SIERRA LEONE": "sl", "SINGAPORE": "sg", "SINT MAARTEN (DUTCH PART)": "sx", "SLOVAKIA": "sk", "SLOVENIA": "si", "SOLOMON ISLANDS": "sb", "SOMALIA": "so", "SOUTH AFRICA": "za", "SOUTH GEORGIA AND THE SOUTH SANDWICH ISLANDS": "gs", "SOUTH KOREA": "kr", "SOUTH SUDAN": "ss", "SPAIN": "es", "SRI LANKA": "lk", "SUDAN": "sd", "SURINAME": "sr", "SVALBARD AND JAN MAYEN": "sj", "SWAZILAND": "sz", "SWEDEN": "se", "SWITZERLAND": "ch", "SYRIA": "sy", "SYRIAN ARAB REPUBLIC": "sy", "TAIWAN": "tw", "TAIWAN, PROVINCE OF CHINA": "tw", "TAJIKISTAN": "tj", "TANZANIA": "tz", "TANZANIA, UNITED REPUBLIC OF": "tz", "THAILAND": "th", "TIMOR-LESTE": "tl", "TOGO": "tg", "TOKELAU": "tk", "TONGA": "to", "TRINIDAD AND TOBAGO": "tt", "TUNISIA": "tn", "TURKMENISTAN": "tm", "TURKS AND CAICOS ISLANDS": "tc", "TUVALU": "tv", "TÜRKIYE": "tr", "UGANDA": "ug", "UKRAINE": "ua", "UNITED ARAB EMIRATES": "ae", "UNITED KINGDOM": "gb", "UNITED STATES": "us", "UNITED STATES MINOR OUTLYING ISLANDS": "um", "URUGUAY": "uy", "UZBEKISTAN": "uz", "VANUATU": "vu", "VENEZUELA": "ve", "VENEZUELA, BOLIVARIAN REPUBLIC OF": "ve", "VIET NAM": "vn", "VIRGIN ISLANDS, BRITISH": "vg", "VIRGIN ISLANDS, U.S.": "vi", "WALLIS AND FUTUNA": "wf", "WESTERN SAHARA": "eh", "YEMEN": "ye", "ZAMBIA": "zm", "ZIMBABWE": "zw", "ÅLAND ISLANDS": "ax"}
 
@@ -270,6 +287,14 @@ class SellerStatusUpdate(BaseModel):
     status: str
 
 
+def seller_plan_info(db, seller):
+    code = seller.plan_code if seller.plan_code in PLAN_CATALOG else "standard"
+    plan = PLAN_CATALOG[code]
+    active_count = len(db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id, SellerToy.status == "published")).all())
+    return {"plan_code": code, "plan_name": plan["name"], "price_cad_per_month": plan["price_cad"],
+            "active_listing_limit": plan["active_listing_limit"], "active_listings": active_count,
+            "subscription_status": seller.subscription_status, "billing_enabled": False}
+
 def money(v):
     return Decimal(v).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
@@ -328,7 +353,8 @@ def seller_public(seller):
         "city": seller.city, "store_address": seller.store_address or "",
         "postal_code": seller.postal_code or "", "store_url": seller.store_url or "",
         "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
-        "status": seller.status}
+        "status": seller.status, "plan_code": seller.plan_code or "standard",
+        "plan_name": PLAN_CATALOG.get(seller.plan_code or "standard", PLAN_CATALOG["standard"])["name"]}
 
 @app.get("/seller-registration")
 @app.get("/seller-dashboard")
@@ -376,7 +402,7 @@ def register_seller(payload: SellerRegistration):
             postal_code=payload.postal_code.strip(), store_address=payload.store_address.strip(),
             store_url=payload.store_url.strip(), password_hash=hash_password(payload.password),
             delivery_available=payload.delivery_available, in_store_pickup=payload.in_store_pickup,
-            seller_channel="Online Store", agreed_5pct=False, status="active")
+            seller_channel="Online Store", agreed_5pct=False, status="active", plan_code="standard", subscription_status="not_billed")
         db.add(seller); db.flush()
         token = create_seller_session(db, seller.id)
         db.commit(); db.refresh(seller)
@@ -455,6 +481,44 @@ def seller_toy_public(toy):
         "currency":toy.currency, "quantity":toy.quantity, "image_url":toy.image_url or "",
         "product_url":toy.product_url or "", "status":toy.status}
 
+@app.get("/api/seller/subscription")
+def get_seller_subscription(authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        return {"subscription": seller_plan_info(db, seller), "plans": PLAN_CATALOG,
+                "notice": "Plan prices are proposed in CAD. Checkout and automatic billing are not connected yet; no subscription payment is being collected."}
+    finally:
+        db.close()
+
+@app.get("/api/seller/analytics")
+def get_seller_analytics(authorization: Optional[str] = Header(default=None)):
+    db = SessionLocal()
+    try:
+        seller, _ = require_seller(authorization, db)
+        toys = db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id)).all()
+        rows = []
+        for toy in toys:
+            views = len(db.scalars(select(ListingView).where(ListingView.toy_id == toy.id)).all())
+            rows.append({"toy_id": toy.id, "title": toy.title, "status": toy.status, "views": views})
+        return {"plan": seller_plan_info(db, seller), "total_views": sum(x["views"] for x in rows), "listings": rows,
+                "note": "Views count recorded opens of registered-seller product links; they are not unique visitors or sales."}
+    finally:
+        db.close()
+
+@app.post("/api/listings/{toy_id}/view")
+def record_listing_view(toy_id: int):
+    db = SessionLocal()
+    try:
+        toy = db.get(SellerToy, toy_id)
+        if not toy or toy.status != "published":
+            raise HTTPException(404, "Published listing not found.")
+        db.add(ListingView(toy_id=toy.id, seller_id=toy.seller_id))
+        db.commit()
+        return {"recorded": True}
+    finally:
+        db.close()
+
 @app.get("/api/seller/toys")
 def seller_list_toys(authorization: Optional[str] = Header(default=None)):
     db = SessionLocal()
@@ -474,6 +538,11 @@ def save_seller_toy(db, seller, payload, toy=None):
     if not re.match(r"^[A-Z]{3}$", payload.currency.upper()):
         raise HTTPException(422, "Currency must be a three-letter code such as CAD or USD.")
     if toy is None:
+        plan_code = seller.plan_code if seller.plan_code in PLAN_CATALOG else "standard"
+        limit = PLAN_CATALOG[plan_code]["active_listing_limit"]
+        active_count = len(db.scalars(select(SellerToy).where(SellerToy.seller_id == seller.id, SellerToy.status == "published")).all())
+        if limit is not None and active_count >= limit:
+            raise HTTPException(403, f"Your {PLAN_CATALOG[plan_code]['name']} plan allows {limit} active toy listings. Higher-tier plan activation requires subscription billing.")
         toy = SellerToy(seller_id=seller.id)
         db.add(toy)
     toy.title = payload.title.strip()
@@ -626,7 +695,7 @@ def search_toys(
             "city_badge": f"Registered seller · {seller.city}, {seller.province}",
             "image_url": toy.image_url or "", "buy_link": toy.product_url or "",
             "seller_type": "Registered Seller", "age_category": toy.age_range, "metal_years": toy.category,
-            "seller_id": seller.id, "store_website": seller.store_url or "", "seller_email": seller.email,
+            "listing_id": toy.id, "seller_id": seller.id, "store_website": seller.store_url or "", "seller_email": seller.email,
             "delivery_available": bool(seller.delivery_available), "in_store_pickup": bool(seller.in_store_pickup),
         }
 
@@ -752,7 +821,7 @@ def record_sale(payload: SaleRecord, x_admin_key: Optional[str] = Header(default
         commission_cad = money(gross_cad * COMMISSION_RATE)
         row = CommissionEntry(provider_reference=payload.provider_reference, seller_id=seller.id, entry_type="sale", original_amount=payload.amount, original_currency=payload.currency.upper(), fx_rate_to_cad=payload.fx_rate_to_cad, gross_cad=gross_cad, commission_cad=commission_cad)
         db.add(row); db.commit(); db.refresh(row)
-        return {"entry_id":row.id, "original_amount":str(row.original_amount), "original_currency":row.original_currency, "fx_rate_to_cad":str(row.fx_rate_to_cad), "gross_cad":str(row.gross_cad), "commission_rate":"5%", "commission_cad":str(row.commission_cad)}
+        return {"entry_id":row.id, "original_amount":str(row.original_amount), "original_currency":row.original_currency, "fx_rate_to_cad":str(row.fx_rate_to_cad), "gross_cad":str(row.gross_cad), "commission_rate":"0%", "commission_cad":str(row.commission_cad)}
     except IntegrityError:
         db.rollback(); raise HTTPException(409, "This payment reference has already been recorded.")
     finally:
