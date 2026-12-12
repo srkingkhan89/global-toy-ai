@@ -1,6 +1,5 @@
-fastapi==0.115.12
-uvicorn[standard]==0.34.2
-requests==2.32.3
-pydantic==2.11.4
-SQLAlchemy==2.0.40
-psycopg[binary]==3.2.9
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+requests>=2.31,<3.0
+SQLAlchemy>=2.0,<3.0
+psycopg[binary]>=3.2,<4.0
